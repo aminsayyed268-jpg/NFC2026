@@ -308,5 +308,11 @@ renderBoli();
   const oV2=renderVPatti;renderVPatti=function(k){oV2(k);clean(document.getElementById('vSlip'));};
   const oK2=renderKPatti;renderKPatti=function(){oK2();clean(document.getElementById('kSlip'));};
 })();
+  (function(){
+  const hdr='<div style="display:flex;justify-content:space-between;font-size:9px;color:#0b4f32;font-weight:700;line-height:1.35;margin-bottom:4px;text-align:left"><div>संपर्क: एस. बी. बागवान<br><b>जावेद बागवान: 9657464544</b></div><div style="text-align:center">Subject to Nashik Jurisdiction<br><b>जमील बागवान: 9923021999</b></div><div style="text-align:right">रजि. फ्रुट मर्चंट<br><b>आबिद बागवान: 9175391889</b></div></div><div style="font-size:20px;font-weight:900;color:#0b4f32">नॅशनल फ्रुट कंपनी</div><div style="font-size:11px;font-weight:800;color:#157347;margin-bottom:4px">फ्रुट मर्चंट अँड कमिशन एजंट</div><div style="background:#0b4f32;color:#fff;font-size:9.5px;font-weight:700;padding:4px;border-radius:4px">श्री शरद पवार फ्रुट मार्केट यार्ड, शॉप नं. ६३, आर.टी.ओ. समोर, पेठरोड, पंचवटी, नाशिक - ४२२००३</div>';
+  const addHdr=id=>{const top=document.querySelector('#'+id+' #printArea > div:first-child');if(top){const badge=top.querySelector('span');top.innerHTML=hdr+(badge?'<div style="margin-top:4px">'+badge.outerHTML+'</div>':'');}};
+  const oV4=renderVPatti;renderVPatti=function(k){oV4(k);addHdr('vSlip');};
+  const oK4=renderKPatti;renderKPatti=function(){oK4();addHdr('kSlip');};
+})();
   
 </script></body></html>
