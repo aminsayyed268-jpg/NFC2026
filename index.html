@@ -343,5 +343,45 @@ renderBoli();
     if(nw&&nw.length===4&&!isNaN(nw)){localStorage.setItem(key,nw);alert('✅ नवीन PIN बदलला गेला!');}
   };
 })();
+  (function(){
+  const rKey='nfc_rec26',pKey='nfc_pin26';
+  const box=document.querySelector('#nfcLock > div');
+  if(!box)return;
+  if(!localStorage.getItem(pKey)){
+    document.getElementById('pinInp').insertAdjacentHTML('afterend','<input type="text" id="recInp" placeholder="रिकव्हरी मोबाईल नंबर किंवा Email" style="text-align:center;font-size:13px;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;margin-bottom:10px">');
+    const oldClick=document.getElementById('pinBtn').onclick;
+    document.getElementById('pinBtn').onclick=function(){
+      const rv=document.getElementById('recInp')?.value.trim();
+      if(!rv||rv.length<5){alert('PIN विसरल्यास परत मिळवण्यासाठी मोबाईल नंबर किंवा Email टाका!');return;}
+      localStorage.setItem(rKey,rv.toLowerCase());
+      oldClick();
+    };
+  }
+  box.insertAdjacentHTML('beforeend','<div style="margin-top:10px"><span onclick="forgotPin()" style="font-size:12px;color:#0b4f32;font-weight:700;text-decoration:underline;cursor:pointer">🔑 PIN विसरलात? (Mobile / Email ने उघडा)</span></div>');
+  window.forgotPin=function(){
+    const savedR=localStorage.getItem(rKey);
+    if(!savedR){alert('रिकव्हरी मोबाईल/Email सेव्ह नाही.');return;}
+    const ans=prompt('तुमचा रजिस्टर्ड मोबाईल नंबर किंवा Email टाका:');
+    if(ans&&ans.trim().toLowerCase()===savedR){
+      const nw=prompt('✅ ओळख पटली! आता नवीन ४-अंकी PIN टाका:');
+      if(nw&&nw.length===4&&!isNaN(nw)){localStorage.setItem(pKey,nw);document.getElementById('nfcLock').remove();alert('🎉 नवीन PIN सेट झाला आणि ॲप उघडले!');}
+    }else if(ans!==null){alert('❌ चुकीचा मोबाईल नंबर किंवा Email!');}
+  };
+})();
+  (function(){
+  window.chgPin=function(){
+    const pKey='nfc_pin26',rKey='nfc_rec26';
+    const old=prompt('सध्याचा ४-अंकी PIN टाका:');
+    if(old!==localStorage.getItem(pKey)){alert('❌ चुकीचा PIN!');return;}
+    const nw=prompt('नवीन ४-अंकी PIN टाका (तोच ठेवायचा असल्यास जुनाच टाका):',old);
+    if(!nw||nw.length!==4||isNaN(nw)){alert('कृपया ४ अंकी नंबर टाका!');return;}
+    const curR=localStorage.getItem(rKey)||'';
+    const nr=prompt('नवीन रिकव्हरी मोबाईल नंबर किंवा Email टाका:',curR);
+    if(!nr||nr.trim().length<5){alert('योग्य मोबाईल नंबर किंवा Email टाका!');return;}
+    localStorage.setItem(pKey,nw);
+    localStorage.setItem(rKey,nr.trim().toLowerCase());
+    alert('✅ PIN आणि रिकव्हरी मोबाईल / Email दोन्ही यशस्वीरित्या बदलले गेले!');
+  };
+})();
   
 </script></body></html>
