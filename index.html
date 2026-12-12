@@ -610,3 +610,41 @@ renderBoli();
   window.delKV=function(t,i){oDelF(t,i);renderFChips();};
 })();
 </script>
+<script>
+(function(){
+  const box=document.querySelector('#nfcLock > div');
+  if(!box||!window.PublicKeyCredential)return;
+  const bKey='nfc_bio26';
+
+  box.insertAdjacentHTML('beforeend','<div style="margin-top:10px"><button class="btn" id="bioBtn" style="background:#0f172a;color:#fff;font-size:13px;padding:9px">👆 फिंगरप्रिंट / फेस लॉक ने उघडा</button><div id="remBioWrap" style="margin-top:6px;display:'+(localStorage.getItem(bKey)?'block':'none')+'"><span onclick="remBio()" style="font-size:11.5px;color:#dc2626;font-weight:700;text-decoration:underline;cursor:pointer">❌ फिंगरप्रिंट लॉक बंद करा (Remove)</span></div></div>');
+
+  window.remBio=function(){
+    if(confirm('फिंगरप्रिंट लॉक बंद करायचा का? (फक्त ४-अंकी PIN चालू राहील)')){
+      localStorage.removeItem(bKey);
+      document.getElementById('remBioWrap').style.display='none';
+      alert('✅ फिंगरप्रिंट लॉक बंद केला गेला!');
+    }
+  };
+
+  const runBio=async()=>{
+    try{
+      const savedId=localStorage.getItem(bKey);
+      const ch=crypto.getRandomValues(new Uint8Array(32));
+      if(!savedId){
+        if(!localStorage.getItem('nfc_pin26')){alert('आधी वर तुमचा ४-अंकी PIN सेट करा, मग फिंगरप्रिंट जोडा!');return;}
+        const cred=await navigator.credentials.create({publicKey:{challenge:ch,rp:{name:'NFC Nashik'},user:{id:new Uint8Array(16),name:'nfc_owner',displayName:'NFC Owner'},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
+        localStorage.setItem(bKey,btoa(String.fromCharCode(...new Uint8Array(cred.rawId))));
+        document.getElementById('nfcLock').remove();
+        alert('✅ फिंगरप्रिंट लॉक यशस्वीरित्या जोडला गेला!');
+      }else{
+        const raw=Uint8Array.from(atob(savedId),c=>c.charCodeAt(0));
+        await navigator.credentials.get({publicKey:{challenge:ch,allowCredentials:[{type:'public-key',id:raw}],userVerification:'required',timeout:60000}});
+        document.getElementById('nfcLock').remove();
+      }
+    }catch(e){}
+  };
+
+  document.getElementById('bioBtn').onclick=runBio;
+  if(localStorage.getItem(bKey))setTimeout(runBio,400);
+})();
+</script>
