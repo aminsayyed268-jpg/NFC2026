@@ -273,5 +273,34 @@ renderBoli();
     }
   });
 })();
+  (function(){
+  const fixRows=(boxId,isK)=>{
+    const box=document.getElementById(boxId);if(!box)return;
+    const rows=box.querySelectorAll('.sr');
+    rows.forEach(r=>{if(r.innerText.includes('कमिशन')&&r.innerText.includes('खर्च'))r.remove();});
+    const st=box.querySelector('.st');if(!st)return;
+    const sd=document.getElementById('fDate').value||today;
+    const n=document.getElementById(isK?'selK':'selV').value;
+    const items=entries.filter(e=>(isK?e.k:e.v)===n&&(!sd||e.d===sd));
+    const sub=items.reduce((a,b)=>a+b.amt,0),tc=items.reduce((a,b)=>a+b.c,0);
+    const cp=+(document.getElementById(isK?'kComm':'vComm').value)||0;
+    const hv=+(document.getElementById(isK?'kHam':'vHam').value)||0;
+    const bv=+(document.getElementById(isK?'kBha':'vRent').value)||0;
+    const uc=isK?(+(document.getElementById('kUch').value)||0):0;
+    const hm=(document.getElementById(isK?'kHamM':'vHamM')?.value==='c')?Math.round(hv*tc):hv;
+    const bh=(document.getElementById(isK?'kBhaM':'vRentM')?.value==='c')?Math.round(bv*tc):bv;
+    const ca=Math.round(sub*cp/100);
+    const sg=isK?'- ':'+ ',cl=isK?'color:#dc2626':'color:#0b4f32';
+    let h='';
+    if(ca)h+='<div class="sr" style="'+cl+'"><span>सेवा शुल्क / कमिशन ('+cp+'%):</span><span>'+sg+'₹'+ca+'</span></div>';
+    if(hm)h+='<div class="sr" style="'+cl+'"><span>हमाली खर्च:</span><span>'+sg+'₹'+hm+'</span></div>';
+    if(bh)h+='<div class="sr" style="'+cl+'"><span>'+(isK?'गाडी भाडे:':'कॅरेट भाडे:')+'</span><span>'+sg+'₹'+bh+'</span></div>';
+    if(uc)h+='<div class="sr" style="'+cl+'"><span>उचल / इतर:</span><span>'+sg+'₹'+uc+'</span></div>';
+    const target=isK?st:(box.querySelectorAll('.sr')[2]||st);
+    target.insertAdjacentHTML('beforebegin',h);
+  };
+  const oV=renderVPatti;renderVPatti=function(k){oV(k);fixRows('vSlip',false);};
+  const oK=renderKPatti;renderKPatti=function(){oK();fixRows('kSlip',true);};
+})();
   
 </script></body></html>
