@@ -1,0 +1,15 @@
+{
+  "name": "नॅशनल फ्रुट कंपनी (NFC नाशिक)",
+  "short_name": "NFC नाशिक",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b4f32",
+  "theme_color": "#0b4f32",
+  "icons": [
+    {
+  "src": "https://aminsayyed268-jpg.github.io/NFC/logo.png",
+  "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
