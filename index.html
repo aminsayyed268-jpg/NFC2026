@@ -481,3 +481,79 @@ renderBoli();
   
 </script></body></html>
 <style>#printArea::before{top:50%!important;opacity:0.18!important;background-size:190px!important;}</style>
+<script>
+(function(){
+  let crLog=JSON.parse(localStorage.getItem('nfc_cr26')||'[]');
+  const saveCr=()=>localStorage.setItem('nfc_cr26',JSON.stringify(crLog));
+
+  const rTab=document.getElementById('tab-rokad');
+  if(rTab){
+    rTab.insertAdjacentHTML('afterbegin','<div class="cd"><div class="tt"><span>📦 कॅरेट / बारदाना खाते (येणे / देणे)</span><button class="bs" style="background:#0b4f32" onclick="toggleCr()">⚙️ उघडा / बंद</button></div><div id="crBox" style="display:none"><div class="g2"><select id="crRole" onchange="syncCrL()"><option value="v">🧾 व्यापारी कॅरेट</option><option value="k">🌾 किसान कॅरेट</option></select><select id="crAct"><option value="jama">➕ खाली कॅरेट जमा आले</option><option value="nave">➖ खाली कॅरेट दिले / जुने बाकी</option></select></div><div class="g2"><input id="crName" list="vList" placeholder="नाव निवडा"><input type="number" id="crQty" placeholder="कॅरेट संख्या"></div><button class="btn bg" style="padding:8px" onclick="addCr()">💾 कॅरेट नोंदवा</button><div id="crBalList" style="margin-top:6px;max-height:150px;overflow-y:auto"></div></div></div>');
+  }
+  window.toggleCr=function(){const b=document.getElementById('crBox');b.style.display=b.style.display==='none'?'block':'none';renderCr();};
+  window.syncCrL=function(){document.getElementById('crName').setAttribute('list',document.getElementById('crRole').value==='k'?'kList':'vList');renderCr();};
+  window.addCr=function(){
+    const r=document.getElementById('crRole').value,act=document.getElementById('crAct').value,n=document.getElementById('crName').value.trim(),q=+document.getElementById('crQty').value||0,d=document.getElementById('fDate').value||today;
+    if(!n||q<=0){alert('योग्य नाव आणि कॅरेट संख्या टाका!');return;}
+    crLog.unshift({d,r,act,n,q});saveCr();document.getElementById('crName').value='';document.getElementById('crQty').value='';renderCr();alert('✅ '+n+' चे '+q+' कॅरेट नोंदवले गेले!');
+  };
+    window.delCr=function(i){if(confirm('ही कॅरेट नोंद काढायची का?')){crLog.splice(i,1);saveCr();renderCr();}};
+  window.renderCr=function(){
+    const r=document.getElementById('crRole')?.value||'v',bx=document.getElementById('crBalList');if(!bx)return;
+    const names=[...new Set([...entries.map(e=>r==='v'?e.v:e.k),...crLog.filter(x=>x.r===r).map(x=>x.n)])].filter(Boolean);
+    bx.innerHTML=names.map(nm=>{
+      const saleC=entries.filter(e=>(r==='v'?e.v:e.k)===nm).reduce((a,b)=>a+b.c,0);
+      const naveC=crLog.filter(x=>x.r===r&&x.n===nm&&x.act==='nave').reduce((a,b)=>a+b.q,0);
+      const jamaC=crLog.filter(x=>x.r===r&&x.n===nm&&x.act==='jama').reduce((a,b)=>a+b.q,0);
+      const due=r==='v'?(saleC+naveC-jamaC):(naveC-saleC-jamaC);
+      return '<div style="display:flex;justify-content:space-between;background:#f0fdf4;border:1px solid #bbf7d0;padding:4px 8px;border-radius:6px;margin-top:4px;font-size:12px"><span><b>'+nm+'</b></span><b style="color:'+(due>0?'#dc2626':'#157347')+'">बाकी: '+due+' कॅरेट</b></div>';
+    }).join('');
+  };
+
+  const proText=id=>{
+    const pa=document.querySelector('#'+id+' #printArea');if(!pa)return;
+    pa.innerHTML=pa.innerHTML.replace(/(\d+)\s*Cr\)/g,'$1 कॅरेट)').replace('>व्यापारी पट्टी<','>विक्री बिल (Sales Bill)<');
+    if(id==='vSlip'){
+      const n=document.getElementById('selV').value,sd=document.getElementById('fDate').value||today;
+      const todC=entries.filter(e=>e.v===n&&(!sd||e.d===sd)).reduce((a,b)=>a+b.c,0);
+      const pastC=entries.filter(e=>e.v===n&&e.d<sd).reduce((a,b)=>a+b.c,0)+crLog.filter(x=>x.r==='v'&&x.n===n&&x.act==='nave'&&x.d<=sd).reduce((a,b)=>a+b.q,0)-crLog.filter(x=>x.r==='v'&&x.n===n&&x.act==='jama'&&x.d<sd).reduce((a,b)=>a+b.q,0);
+      const todJamaC=crLog.filter(x=>x.r==='v'&&x.n===n&&x.act==='jama'&&x.d===sd).reduce((a,b)=>a+b.q,0);
+      const netC=pastC+todC-todJamaC;
+      pa.insertAdjacentHTML('beforeend','<div style="margin-top:6px;padding:5px 7px;background:#f8fafc;border:1px dashed #0b4f32;border-radius:6px;font-size:11.5px;display:flex;justify-content:space-between;color:#0b4f32"><span><b>📦 कॅरेट हिशोब:</b> मागील '+pastC+' + आज '+todC+' - जमा '+todJamaC+'</span><b>एकूण बाकी: '+netC+' कॅरेट</b></div>');
+    }
+  };
+  const oV6=renderVPatti;renderVPatti=function(k){oV6(k);proText('vSlip');};
+  const oK6=renderKPatti;renderKPatti=function(){oK6();proText('kSlip');};
+})();
+</script>
+<script>
+(function(){
+  const getCr=()=>JSON.parse(localStorage.getItem('nfc_cr26')||'[]');
+  const setCr=c=>localStorage.setItem('nfc_cr26',JSON.stringify(c));
+
+  window.editCrLog=function(i){
+    const c=getCr(),item=c[i];if(!item)return;
+    const nq=prompt(item.n+' चे कॅरेट दुरुस्त करा:',item.q);
+    if(nq===null||isNaN(+nq)||+nq<=0)return;
+    c[i].q=+nq;setCr(c);
+    if(typeof renderCr==='function')renderCr();
+  };
+  window.delCrLog=function(i){
+    const c=getCr();
+    if(confirm('ही कॅरेट नोंद कायमची काढायची का?')){c.splice(i,1);setCr(c);if(typeof renderCr==='function')renderCr();}
+  };
+
+  const oldRenderCr=window.renderCr;
+  window.renderCr=function(){
+    if(oldRenderCr)oldRenderCr();
+    const r=document.getElementById('crRole')?.value||'v',bx=document.getElementById('crBalList'),c=getCr();
+    if(!bx)return;
+    let hist='';
+    c.forEach((x,i)=>{
+      if(x.r!==r)return;
+      hist+='<div style="display:flex;justify-content:space-between;align-items:center;background:#fffbeb;border:1px solid #fde68a;padding:4px 8px;border-radius:6px;margin-top:4px;font-size:11.5px"><span><small>'+x.d+'</small> <b>'+x.n+'</b> ('+(x.act==='jama'?'+जमा ':'-दिले ')+x.q+')</span><span style="white-space:nowrap"><button class="bs" style="background:#f59e0b" onclick="editCrLog('+i+')">✏️</button> <button class="bs" style="background:#dc2626" onclick="delCrLog('+i+')">🗑️</button></span></div>';
+    });
+    if(hist)bx.insertAdjacentHTML('beforeend','<div style="margin-top:6px;font-size:11px;font-weight:800;color:#92400e">अलीकडील कॅरेट नोंदी (दुरुस्तीसाठी):</div>'+hist);
+  };
+})();
+</script>
