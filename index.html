@@ -462,5 +462,6 @@ renderBoli();
   };
 })();
   document.querySelector('header small').innerText='श्री शरद पवार फ्रुट मार्केट यार्ड, शॉप नं. ६३, आर.टी.ओ. समोर, पेठरोड, पंचवटी, नाशिक - ४२२००३';
+  document.querySelectorAll('header *').forEach(e=>{if(e.children.length===0&&e.textContent.includes('फ्रुट मार्केट यार्ड'))e.textContent='श्री शरद पवार फ्रुट मार्केट यार्ड, शॉप नं. ६३, आर.टी.ओ. समोर, पेठरोड, पंचवटी, नाशिक - ४२२००३';});
   
 </script></body></html>
