@@ -648,3 +648,38 @@ renderBoli();
   if(localStorage.getItem(bKey))setTimeout(runBio,400);
 })();
 </script>
+<script>
+(function(){
+  const tbl=document.querySelector('#tab-boli table');
+  if(!tbl)return;
+  let hideBefore=0;
+
+  const bar=document.createElement('div');
+  bar.style.cssText='display:flex;gap:6px;margin:6px 0';
+  bar.innerHTML='<button type="button" id="btnNewWork" class="bs" style="flex:1;background:#0b4f32;padding:8px;font-size:12px">✅ पुढील किसान / बोली (स्क्रीन साफ)</button><button type="button" id="btnShowAll" class="bs" style="background:#64748b;padding:8px;font-size:12px">📋 सर्व नोंदी दाखवा</button>';
+  tbl.parentElement.insertBefore(bar,tbl);
+
+  const refreshView=()=>{
+    const rows=tbl.querySelectorAll('tbody tr');
+    rows.forEach((tr,idx)=>{
+      const revIdx=rows.length-idx;
+      tr.style.display=(revIdx>hideBefore)?'':'none';
+    });
+  };
+
+  document.getElementById('btnNewWork').onclick=function(){
+    hideBefore=tbl.querySelectorAll('tbody tr').length;
+    document.querySelectorAll('#tab-boli input').forEach(i=>i.value='');
+    refreshView();
+  };
+  document.getElementById('btnShowAll').onclick=function(){
+    hideBefore=0;
+    refreshView();
+  };
+  const dtInp=document.getElementById('fDate');
+  if(dtInp)dtInp.addEventListener('change',()=>{hideBefore=0;setTimeout(refreshView,50);});
+
+  const tb=tbl.querySelector('tbody');
+  if(tb)new MutationObserver(refreshView).observe(tb,{childList:true});
+})();
+</script>
