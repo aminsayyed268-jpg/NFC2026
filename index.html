@@ -415,5 +415,51 @@ renderBoli();
   };
   if(document.getElementById('obListBox'))window.syncObList();
 })();
+  (function(){
+  let mK=JSON.parse(localStorage.getItem('nfc_mk26')||'[]');
+  let mV=JSON.parse(localStorage.getItem('nfc_mv26')||'[]');
+  entries.forEach(e=>{if(e.k&&!mK.includes(e.k))mK.push(e.k);if(e.v&&!mV.includes(e.v))mV.push(e.v);});
+  const saveM=()=>{localStorage.setItem('nfc_mk26',JSON.stringify(mK));localStorage.setItem('nfc_mv26',JSON.stringify(mV));};
+  saveM();
+
+  const bTab=document.getElementById('tab-boli');
+  if(bTab){
+    bTab.insertAdjacentHTML('afterbegin','<div class="cd"><div class="tt"><span>👥 कायमचे किसान व व्यापारी यादी</span><button class="bs" style="background:#0b4f32" onclick="toggleKV()">⚙️ उघडा / बंद</button></div><div id="kvBox" style="display:none"><div class="g2"><select id="kvType" onchange="renderKV()"><option value="v">🧾 व्यापारी (Customer)</option><option value="k">🌾 किसान (Farmer)</option></select><input id="kvName" placeholder="नवीन नाव टाका"></div><button class="btn bg" style="padding:8px;margin-bottom:6px" onclick="addKV()">+ यादीत जोडा</button><div id="kvListBox" style="max-height:170px;overflow-y:auto"></div></div></div>');
+  }
+
+  window.toggleKV=function(){const b=document.getElementById('kvBox');b.style.display=b.style.display==='none'?'block':'none';renderKV();};
+  window.syncAllKV=function(){
+    const kl=document.getElementById('kList'),vl=document.getElementById('vList');
+    if(kl)kl.innerHTML=[...new Set([...mK,...entries.map(e=>e.k)])].filter(Boolean).map(n=>'<option value="'+n+'">').join('');
+    if(vl)vl.innerHTML=[...new Set([...mV,...entries.map(e=>e.v),...rokad.map(r=>r.p)])].filter(Boolean).map(n=>'<option value="'+n+'">').join('');
+  };
+  syncAllKV();
+
+  window.addKV=function(){
+    const t=document.getElementById('kvType').value,inp=document.getElementById('kvName'),n=inp.value.trim();
+    if(!n)return;
+    const arr=t==='k'?mK:mV;
+    if(!arr.includes(n))arr.push(n);
+    saveM();inp.value='';syncAllKV();renderKV();
+  };
+  window.editKV=function(t,i){
+    const arr=t==='k'?mK:mV,oldN=arr[i],nn=prompt('नाव दुरुस्त करा:',oldN);
+    if(!nn||!nn.trim()||nn.trim()===oldN)return;
+    const val=nn.trim();arr[i]=val;
+    entries.forEach(e=>{if(t==='k'&&e.k===oldN)e.k=val;if(t==='v'&&e.v===oldN)e.v=val;});
+    rokad.forEach(r=>{if(r.p===oldN)r.p=val;});
+    saveM();saveAll();syncAllKV();renderKV();
+  };
+  window.delKV=function(t,i){
+    const arr=t==='k'?mK:mV;
+    if(confirm('"'+arr[i]+'" यादीतून काढायचे का?')){arr.splice(i,1);saveM();syncAllKV();renderKV();}
+  };
+  window.renderKV=function(){
+    const t=document.getElementById('kvType')?.value||'v',bx=document.getElementById('kvListBox');if(!bx)return;
+    const arr=t==='k'?mK:mV;
+    bx.innerHTML=arr.map((n,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 8px;border-radius:6px;margin-top:4px;font-size:12px"><b>'+n+'</b><span style="white-space:nowrap"><button class="bs" style="background:#f59e0b" onclick="editKV(\''+t+'\','+i+')">✏️</button> <button class="bs" style="background:#dc2626" onclick="delKV(\''+t+'\','+i+')">🗑️</button></span></div>').join('');
+    if(!arr.length)bx.innerHTML='<div style="text-align:center;color:#64748b;font-size:12px;padding:8px">यादी रिकामी आहे, वर नाव जोडा</div>';
+  };
+})();
   
 </script></body></html>
