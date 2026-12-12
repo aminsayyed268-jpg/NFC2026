@@ -723,3 +723,13 @@ renderBoli();
   setTimeout(calcWages,300);
 })();
 </script>
+<script>
+(function(){
+  const fixProp=id=>{
+    const pa=document.querySelector('#'+id+' #printArea');
+    if(pa)pa.innerHTML=pa.innerHTML.replace('संपर्क: एस. बी. बागवान','प्रोप्रा.: एस. बी. बागवान');
+  };
+  const oVp=renderVPatti;renderVPatti=function(k){oVp(k);fixProp('vSlip');};
+  const oKp=renderKPatti;renderKPatti=function(){oKp();fixProp('kSlip');};
+})();
+</script>
