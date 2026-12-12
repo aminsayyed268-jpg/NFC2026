@@ -557,3 +557,29 @@ renderBoli();
   };
 })();
 </script>
+<script>
+(function(){
+  const defF=['द्राक्षे','डाळिंब','आंबा','पेरू','सीताफळ','संत्रा','किन्नू','मोसंबी','मद्रास मोसंबी','केळी','टरबूज','खरबूज','पपई','सफरचंद','चिकू','ड्रॅगन फ्रुट','अंजीर','बोर','ॲपल बोर'];
+  let mF=JSON.parse(localStorage.getItem('nfc_mf26')||'null')||defF;
+  ['किन्नू','मद्रास मोसंबी','ॲपल बोर'].forEach(v=>{if(!mF.includes(v))mF.push(v);});
+  entries.forEach(e=>{if(e.f&&!mF.includes(e.f))mF.push(e.f);});
+  const saveF=()=>localStorage.setItem('nfc_mf26',JSON.stringify(mF));
+  saveF();
+
+  if(!document.getElementById('fList'))document.body.insertAdjacentHTML('beforeend','<datalist id="fList"></datalist>');
+  const fInp=document.querySelector('#tab-boli input[placeholder*="फळ"], #tab-boli input[placeholder*="माल"], #fName, #fruit');
+  if(fInp)fInp.setAttribute('list','fList');
+  const syncF=()=>{document.getElementById('fList').innerHTML=mF.map(x=>'<option value="'+x+'">').join('');};
+  syncF();
+
+  const kvSel=document.getElementById('kvType');
+  if(kvSel){
+    kvSel.insertAdjacentHTML('beforeend','<option value="f">🍎 फळांची यादी (Fruits)</option>');
+    const oAdd=window.addKV,oEd=window.editKV,oDel=window.delKV,oRen=window.renderKV;
+    window.addKV=function(){if(kvSel.value==='f'){const inp=document.getElementById('kvName'),n=inp.value.trim();if(n&&!mF.includes(n))mF.push(n);saveF();inp.value='';syncF();renderKV();}else oAdd();};
+    window.editKV=function(t,i){if(t==='f'){const nn=prompt('फळाचे नाव दुरुस्त करा:',mF[i]);if(nn&&nn.trim()){mF[i]=nn.trim();saveF();syncF();renderKV();}}else oEd(t,i);};
+    window.delKV=function(t,i){if(t==='f'){if(confirm('"'+mF[i]+'" यादीतून काढायचे का?')){mF.splice(i,1);saveF();syncF();renderKV();}}else oDel(t,i);};
+    window.renderKV=function(){if(kvSel.value==='f'){document.getElementById('kvListBox').innerHTML=mF.map((n,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 8px;border-radius:6px;margin-top:4px;font-size:12px"><b>🍎 '+n+'</b><span style="white-space:nowrap"><button class="bs" style="background:#f59e0b" onclick="editKV(\'f\','+i+')">✏️</button> <button class="bs" style="background:#dc2626" onclick="delKV(\'f\','+i+')">🗑️</button></span></div>').join('');}else oRen();};
+  }
+})();
+</script>
