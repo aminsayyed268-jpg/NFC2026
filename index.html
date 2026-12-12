@@ -683,3 +683,43 @@ renderBoli();
   if(tb)new MutationObserver(refreshView).observe(tb,{childList:true});
 })();
 </script>
+<script>
+(function(){
+  let rates=JSON.parse(localStorage.getItem('nfc_wrate26')||'{}');
+  const saveR=()=>localStorage.setItem('nfc_wrate26',JSON.stringify(rates));
+
+  window.setWage=function(nm){
+    const cur=rates[nm]||0;
+    const nw=prompt(nm+' ची रोजची पगार (Daily Wage ₹) टाका:',cur);
+    if(nw===null||isNaN(+nw))return;
+    rates[nm]=+nw;saveR();calcWages();
+  };
+
+  window.resetStaffPay=function(nm){
+    if(!confirm(nm+' चा पगार चुकता झाला का? (या महिन्याची हजेरी व उचल 0 होईल)'))return;
+    const s=staff.find(x=>x.n===nm);
+    if(s){s.p=0;s.h=0;s.u=0;if(s.att)s.att={};if(typeof saveStaff==='function')saveStaff();else saveAll();if(typeof renderStaff==='function')renderStaff();}
+  };
+
+  window.calcWages=function(){
+    const tb=document.querySelector('#tab-staff table tbody');
+    if(!tb||typeof staff==='undefined')return;
+    tb.querySelectorAll('tr').forEach((tr,idx)=>{
+      const s=staff[idx];if(!s)return;
+      const r=+(rates[s.n]||0);
+      const pDays=+(s.p||0),hDays=+(s.h||0),uch=+(s.u||0);
+      const gross=Math.round((pDays*r)+(hDays*r*0.5));
+      const net=gross-uch;
+      const td1=tr.querySelector('td:first-child');
+      if(!td1)return;
+      let box=td1.querySelector('.wageBox');
+      if(!box){box=document.createElement('div');box.className='wageBox';td1.appendChild(box);}
+      box.innerHTML='<div style="margin-top:4px;padding:4px 6px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;font-size:11px;line-height:1.4"><div>रोजंदारी: <b>₹'+r+'</b> <span onclick="setWage(\''+s.n+'\')" style="color:#0b4f32;text-decoration:underline;cursor:pointer;font-weight:700">[✏️ दर]</span></div><div>पगार: <b>₹'+gross+'</b> | देय: <b style="color:'+(net>=0?'#157347':'#dc2626')+'">₹'+net+'</b></div><div style="margin-top:2px"><span onclick="resetStaffPay(\''+s.n+'\')" style="color:#b45309;text-decoration:underline;cursor:pointer;font-weight:700">✅ पगार चुकता (नवीन महिना)</span></div></div>';
+    });
+  };
+
+  const stTb=document.querySelector('#tab-staff table tbody');
+  if(stTb)new MutationObserver(calcWages).observe(stTb,{childList:true,subtree:true});
+  setTimeout(calcWages,300);
+})();
+</script>
