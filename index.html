@@ -583,3 +583,30 @@ renderBoli();
   }
 })();
 </script>
+<script>
+(function(){
+  const fInp=document.querySelector('#tab-boli input[placeholder*="फळ"], #tab-boli input[placeholder*="माल"], #fName, #fruit');
+  if(!fInp)return;
+  const bar=document.createElement('div');
+  bar.id='fQuickBar';
+  bar.style.cssText='grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px';
+  const row=fInp.closest('.g2')||fInp.parentElement;
+  row.insertAdjacentElement('afterend',bar);
+
+  window.renderFChips=function(){
+    const list=JSON.parse(localStorage.getItem('nfc_mf26')||'[]');
+    bar.innerHTML=list.map(x=>'<span onclick="pickF(\''+x+'\')" style="background:#f0fdf4;color:#0b4f32;border:1px solid #86efac;padding:4px 9px;border-radius:14px;font-size:11.5px;font-weight:700;cursor:pointer">'+x+'</span>').join('');
+  };
+  window.pickF=function(val){
+    fInp.value=val;
+    fInp.dispatchEvent(new Event('input',{bubbles:true}));
+    const cInp=document.querySelector('#tab-boli input[placeholder*="कॅरेट"]');
+    if(cInp)cInp.focus();
+  };
+  renderFChips();
+  const oAddF=window.addKV,oEdF=window.editKV,oDelF=window.delKV;
+  window.addKV=function(){oAddF();renderFChips();};
+  window.editKV=function(t,i){oEdF(t,i);renderFChips();};
+  window.delKV=function(t,i){oDelF(t,i);renderFChips();};
+})();
+</script>
