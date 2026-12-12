@@ -383,5 +383,37 @@ renderBoli();
     alert('✅ PIN आणि रिकव्हरी मोबाईल / Email दोन्ही यशस्वीरित्या बदलले गेले!');
   };
 })();
+  (function(){
+  const getOb=()=>JSON.parse(localStorage.getItem('nfc_open26')||'{"v":{},"k":{}}');
+  const setOb=o=>localStorage.setItem('nfc_open26',JSON.stringify(o));
+
+  window.editObEntry=function(t,oldN){
+    const ob=getOb(),oldA=ob[t][oldN]||0;
+    const nn=prompt('नाव दुरुस्त करा:',oldN);
+    if(!nn||!nn.trim())return;
+    const na=prompt(nn.trim()+' ची नवीन बाकी रक्कम (₹) टाका:',oldA);
+    if(na===null||isNaN(+na))return;
+    delete ob[t][oldN];
+    ob[t][nn.trim()]=+na;
+    if(nn.trim()!==oldN){
+      entries.forEach(e=>{if(t==='v'&&e.v===oldN)e.v=nn.trim();if(t==='k'&&e.k===oldN)e.k=nn.trim();});
+      rokad.forEach(r=>{if(r.p===oldN)r.p=nn.trim();});
+      saveAll();
+    }
+    setOb(ob);
+    if(typeof syncObList==='function')syncObList();
+    alert('✅ माहिती यशस्वीरित्या दुरुस्त झाली!');
+  };
+
+  const origSync=window.syncObList;
+  window.syncObList=function(){
+    if(origSync)origSync();
+    const t=document.getElementById('obType')?.value||'v',bx=document.getElementById('obListBox'),ob=getOb();
+    if(!bx)return;
+    const keys=Object.keys(ob[t]||{});
+    bx.innerHTML=keys.map(k=>'<div style="display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 8px;border-radius:6px;margin-top:4px;font-size:12px"><span><b>'+k+'</b>: ₹'+ob[t][k].toLocaleString('en-IN')+'</span><span style="white-space:nowrap"><button class="bs" style="background:#f59e0b" onclick="editObEntry(\''+t+'\',\''+k+'\')">✏️</button> <button class="bs" style="background:#dc2626" onclick="delObEntry(\''+t+'\',\''+k+'\')">🗑️</button></span></div>').join('');
+  };
+  if(document.getElementById('obListBox'))window.syncObList();
+})();
   
 </script></body></html>
