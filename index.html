@@ -240,5 +240,38 @@ renderBoli();
     if(!tb.innerHTML)tb.innerHTML='<tr><td colspan="4" style="text-align:center;color:#64748b;padding:12px">नोंद उपलब्ध नाही</td></tr>';
   };
 })();
+  (function(){
+  const sc=document.createElement('script');
+  sc.src='https:'+'//'+'cdnjs.cloudflare'+'.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+  document.head.appendChild(sc);
+
+  window.shareSlipImg=async function(btn){
+    const area=document.getElementById('printArea');
+    if(!area){alert('आधी पट्टी / बिल निवडा!');return;}
+    if(typeof html2canvas==='undefined'){alert('फोटो टूल लोड होत आहे, २ सेकंद थांबा...');return;}
+    const oldT=btn.innerText;btn.innerText='⏳ बिल फोटो बनत आहे...';
+    try{
+      const canvas=await html2canvas(area,{scale:2,useCORS:true,backgroundColor:'#ffffff'});
+      canvas.toBlob(async blob=>{
+        const file=new File([blob],'NFC_Bill.png',{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:'NFC नाशिक बिल / पट्टी'});
+        }else{
+          const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NFC_Bill.png';a.click();
+          alert('बिल फोटो गॅलरीत सेव्ह झाली आहे, आता WhatsApp वर पाठवा!');
+        }
+        btn.innerText=oldT;
+      });
+    }catch(e){alert('त्रुटी: '+e.message);btn.innerText=oldT;}
+  };
+
+  document.addEventListener('click',function(e){
+    const a=e.target.closest('a.bw');
+    if(a&&document.getElementById('printArea')){
+      e.preventDefault();
+      shareSlipImg(a);
+    }
+  });
+})();
   
 </script></body></html>
