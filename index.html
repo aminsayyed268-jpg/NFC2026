@@ -314,5 +314,34 @@ renderBoli();
   const oV4=renderVPatti;renderVPatti=function(k){oV4(k);addHdr('vSlip');};
   const oK4=renderKPatti;renderKPatti=function(){oK4();addHdr('kSlip');};
 })();
+  (function(){
+  const key='nfc_pin26';
+  const ov=document.createElement('div');
+  ov.id='nfcLock';
+  ov.style.cssText='position:fixed;inset:0;background:linear-gradient(135deg,#073622,#0b4f32);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;color:#fff;text-align:center';
+  ov.innerHTML='<div style="background:#fff;color:#111827;padding:22px;border-radius:16px;width:100%;max-width:320px;box-shadow:0 10px 25px rgba(0,0,0,0.4)"><div style="font-size:34px;margin-bottom:4px">🔒</div><b style="font-size:17px;color:#0b4f32">नॅशनल फ्रुट कंपनी (NFC)</b><p id="pinMsg" style="font-size:12.5px;color:#64748b;margin:6px 0 12px"></p><input type="password" inputmode="numeric" maxlength="4" id="pinInp" placeholder="••••" style="text-align:center;font-size:24px;letter-spacing:10px;font-weight:800;border:2px solid #0b4f32;border-radius:10px;padding:10px;margin-bottom:12px"><button class="btn bg" id="pinBtn" style="font-size:15px">🔓 उघडा (Unlock)</button></div>';
+  document.body.appendChild(ov);
+
+  const saved=localStorage.getItem(key),msg=document.getElementById('pinMsg'),inp=document.getElementById('pinInp'),btn=document.getElementById('pinBtn');
+  if(!saved){msg.innerText='प्रथमच तुमचा ४-अंकी गुप्त PIN सेट करा:';btn.innerText='💾 PIN सेट करा';}
+  else{msg.innerText='ॲप उघडण्यासाठी ४-अंकी PIN टाका:';}
+
+  btn.onclick=function(){
+    const v=inp.value.trim();
+    if(v.length!==4||isNaN(v)){alert('कृपया ४ अंकी नंबर टाका!');return;}
+    if(!localStorage.getItem(key)){localStorage.setItem(key,v);ov.remove();alert('✅ तुमचा ४-अंकी PIN सुरक्षित सेट झाला आहे!');}
+    else if(v===localStorage.getItem(key)){ov.remove();}
+    else{alert('❌ चुकीचा PIN! पुन्हा प्रयत्न करा.');inp.value='';inp.focus();}
+  };
+
+  const hdrBtn=document.querySelector('header button');
+  if(hdrBtn)hdrBtn.insertAdjacentHTML('beforebegin','<button onclick="chgPin()" style="background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.3);padding:6px 8px;border-radius:8px;font-size:11px;font-weight:700;margin-right:4px">🔒 PIN</button>');
+  window.chgPin=function(){
+    const old=prompt('जुना ४-अंकी PIN टाका:');
+    if(old!==localStorage.getItem(key)){alert('❌ जुना PIN चुकीचा आहे!');return;}
+    const nw=prompt('नवीन ४-अंकी PIN टाका:');
+    if(nw&&nw.length===4&&!isNaN(nw)){localStorage.setItem(key,nw);alert('✅ नवीन PIN बदलला गेला!');}
+  };
+})();
   
 </script></body></html>
