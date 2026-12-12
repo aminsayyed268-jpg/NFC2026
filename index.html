@@ -133,5 +133,65 @@ renderBoli();
   renderKPatti=function(){const oh=document.getElementById('kHam').value,ob=document.getElementById('kBha').value,n=document.getElementById('selK').value,sd=document.getElementById('fDate').value,tc=entries.filter(e=>e.k===n&&(!sd||e.d===sd)).reduce((a,b)=>a+b.c,0);if(document.getElementById('kHamM').value==='c')document.getElementById('kHam').value=(+oh||0)*tc;if(document.getElementById('kBhaM').value==='c')document.getElementById('kBha').value=(+ob||0)*tc;oldK();document.getElementById('kHam').value=oh;document.getElementById('kBha').value=ob;};
 })();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js');}
+  (function(){
+  document.body.insertAdjacentHTML('beforeend','<datalist id="kList"></datalist><datalist id="vList"></datalist>');
+  document.getElementById('kName').setAttribute('list','kList');
+  ['vName','rParty'].forEach(id=>document.getElementById(id).setAttribute('list','vList'));
+  function upLists(){
+    const ks=[...new Set(entries.map(e=>e.k).filter(Boolean))];
+    const vs=[...new Set([...entries.map(e=>e.v),...rokad.map(r=>r.p)].filter(Boolean))];
+    document.getElementById('kList').innerHTML=ks.map(n=>'<option value="'+n+'">').join('');
+    document.getElementById('vList').innerHTML=vs.map(n=>'<option value="'+n+'">').join('');
+  }
+  upLists();
+  const oldAddB=addBoli;addBoli=function(){oldAddB();upLists();};
+  const vRentEl=document.getElementById('vRent');
+  if(vRentEl&&vRentEl.parentElement&&vRentEl.parentElement.parentElement){
+    vRentEl.parentElement.parentElement.insertAdjacentHTML('afterend','<div class="g2"><div><small style="font-weight:700;color:#b45309">मागील बाकी (₹)</small><input type="number" id="vPrev" value="0" oninput="renderVPatti(true)"></div><div><small style="font-weight:700;color:#157347">आज जमा (₹)</small><input type="number" id="vPaid" value="0" oninput="renderVPatti(true)"></div></div>');
+  }
+  let lastV='';
+  renderVPatti=function(keep){
+    const n=document.getElementById('selV').value,box=document.getElementById('vSlip');
+    if(!n){box.innerHTML='';lastV='';return;}
+    const sd=document.getElementById('fDate').value||today;
+    if(!keep||lastV!==n){
+      lastV=n;
+      const pastSale=entries.filter(e=>e.v===n&&e.d<sd).reduce((a,b)=>a+b.amt,0);
+      const pastJama=rokad.filter(r=>r.p===n&&r.t==='jama'&&r.d<sd).reduce((a,b)=>a+b.a,0);
+      const todJama=rokad.filter(r=>r.p===n&&r.t==='jama'&&r.d===sd).reduce((a,b)=>a+b.a,0);
+      document.getElementById('vPrev').value=Math.max(0,pastSale-pastJama);
+      document.getElementById('vPaid').value=todJama;
+    }
+    const items=entries.filter(e=>e.v===n&&(!sd||e.d===sd));
+    let sub=0,tc=0,tw=0,rows='';
+    items.forEach(i=>{sub+=i.amt;tc+=i.c;tw+=i.w;rows+='<tr><td>'+i.f+' ('+i.k+')</td><td>'+i.c+'</td><td>'+i.w+'</td><td>₹'+i.r+'</td><td>₹'+i.amt+'</td></tr>';});
+    const cp=+document.getElementById('vComm').value||0,hv=+document.getElementById('vHam').value||0,rv=+document.getElementById('vRent').value||0;
+    const hm=(document.getElementById('vHamM')&&document.getElementById('vHamM').value==='c')?Math.round(hv*tc):hv;
+    const rn=(document.getElementById('vRentM')&&document.getElementById('vRentM').value==='c')?Math.round(rv*tc):rv;
+    const ca=Math.round(sub*cp/100),billTot=sub+ca+hm+rn;
+    const prev=+document.getElementById('vPrev').value||0,paid=+document.getElementById('vPaid').value||0;
+    const netDue=billTot+prev-paid;
+    const wa=encodeURIComponent('*नॅशनल फ्रुट कंपनी (NFC नाशिक)*\nव्यापारी पट्टी: *'+n+'*\nदिनांक: '+sd+'\nआजचे बिल: ₹'+billTot+'\nमागील बाकी: +₹'+prev+'\nआज जमा: -₹'+paid+'\n*एकूण बाकी रक्कम: ₹'+netDue+'*');
+    const waUrl='https:'+'//'+'wa'+'.me/?text='+wa;
+    box.innerHTML='<div class="slp" id="printArea"><div style="text-align:center;border-bottom:1.5px dashed #0b4f32;padding-bottom:7px;margin-bottom:7px;position:relative;z-index:1"><b style="font-size:15px;color:#0b4f32">नॅशनल फ्रुट कंपनी (NFC नाशिक)</b><br><small>फ्रुट मार्केट यार्ड, शॉप नं. ६३, पंचवटी, नाशिक</small><br><span style="background:#0b4f32;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;display:inline-block;margin-top:3px">व्यापारी पट्टी | '+sd+'</span></div><div class="sr"><span>व्यापारी नाव:</span><b>'+n+'</b></div><table style="margin:6px 0;position:relative;z-index:1"><thead><tr><th>माल</th><th>कॅरेट</th><th>वजन</th><th>भाव</th><th>रक्कम</th></tr></thead><tbody>'+rows+'</tbody></table><div class="sr"><span>माल एकूण ('+tc+' Cr):</span><span>₹'+sub+'</span></div>'+(ca+hm+rn?'<div class="sr"><span>कमिशन व खर्च:</span><span>+ ₹'+(ca+hm+rn)+'</span></div>':'')+'<div class="sr" style="border-top:1px dashed #999;padding-top:4px"><span>आजचे बिल:</span><b>₹'+billTot+'</b></div><div class="sr" style="color:#b45309"><span>मागील बाकी:</span><span>+ ₹'+prev+'</span></div><div class="sr" style="color:#157347"><span>आज जमा:</span><span>- ₹'+paid+'</span></div><div class="sr st"><span>एकूण बाकी रक्कम:</span><span>₹'+netDue.toLocaleString('en-IN')+'</span></div></div><div class="g2" style="margin-top:8px"><a class="btn bw" href="'+waUrl+'" target="_blank">📲 WhatsApp</a><button class="btn bd" onclick="window.print()">🖨️ प्रिंट / PDF</button></div>';
+  };
+  let staff=JSON.parse(localStorage.getItem('nfc_staff26')||'[]');
+  document.getElementById('tab-hajri').innerHTML='<div class="cd"><div class="tt">👷 कायमचे मजूर / लेबर जोडा</div><div class="g2" style="margin-bottom:0"><input id="stName" placeholder="लेबरचे नाव"><button class="btn bg" onclick="addStaff()">+ यादीत जोडा</button></div></div><div class="cd"><div class="tt">📋 लेबर हजेरी व उचल खाते</div><div class="sum" id="hSum">आजची उचल: ₹ 0 | एकूण सर्व लेबर उचल: ₹ 0</div><table><thead><tr><th>लेबर नाव व एकूण उचल</th><th>हजेरी</th><th>आज उचल</th><th>काढा</th></tr></thead><tbody id="stBody"></tbody></table></div>';
+  window.addStaff=function(){const n=document.getElementById('stName').value.trim();if(!n)return;if(!staff.includes(n))staff.push(n);localStorage.setItem('nfc_staff26',JSON.stringify(staff));document.getElementById('stName').value='';renderHajri();};
+  window.delStaff=function(i){if(confirm('लेबरचे नाव काढायचे का?')){staff.splice(i,1);localStorage.setItem('nfc_staff26',JSON.stringify(staff));renderHajri();}};
+  window.markH=function(n,s,u){const d=document.getElementById('fDate').value||today;const old=hajri.find(x=>x.d===d&&x.n===n);const ns=s!==null?s:(old?old.s:'');const nu=u!==null?+u:(old&&old.u?+old.u:0);hajri=hajri.filter(x=>!(x.d===d&&x.n===n));hajri.unshift({d,n,s:ns,u:nu});saveAll();renderHajri();};
+  renderHajri=function(){
+    const sd=document.getElementById('fDate').value||today,tb=document.getElementById('stBody');if(!tb)return;tb.innerHTML='';let todU=0,allU=0;
+    staff.forEach((n,i)=>{
+      const rec=hajri.find(x=>x.d===sd&&x.n===n),st=rec?rec.s:'',uc=rec&&rec.u?+rec.u:0;
+      const totDays=hajri.filter(x=>x.n===n).reduce((a,b)=>a+(b.s==='P'?1:(b.s==='H'?0.5:0)),0);
+      const totUch=hajri.filter(x=>x.n===n).reduce((a,b)=>a+(+b.u||0),0);
+      todU+=uc;allU+=totUch;
+      tb.innerHTML+='<tr><td><b>'+n+'</b><br><small style="color:#0b4f32">हजेरी: '+totDays+' दिन</small><br><small style="color:#b45309;font-weight:700">एकूण उचल: ₹'+totUch.toLocaleString('en-IN')+'</small></td><td style="white-space:nowrap"><button class="bs" style="background:'+(st==='P'?'#157347':'#94a3b8')+'" onclick="markH(\''+n+'\',\'P\',null)">P</button> <button class="bs" style="background:'+(st==='H'?'#d97706':'#94a3b8')+'" onclick="markH(\''+n+'\',\'H\',null)">H</button> <button class="bs" style="background:'+(st==='A'?'#dc2626':'#94a3b8')+'" onclick="markH(\''+n+'\',\'A\',null)">A</button></td><td><input type="number" value="'+(uc||'')+'" placeholder="₹" style="width:62px;padding:4px;font-size:12px" onchange="markH(\''+n+'\',null,this.value)"></td><td><button class="bs" style="background:#475569" onclick="delStaff('+i+')">🗑️</button></td></tr>';
+    });
+    document.getElementById('hSum').innerText='आजची उचल: ₹ '+todU.toLocaleString('en-IN')+' | एकूण लेबर उचल: ₹ '+allU.toLocaleString('en-IN');
+    if(!staff.length)tb.innerHTML='<tr><td colspan="4" style="text-align:center;color:#64748b;padding:12px">वर लेबरचे नाव एकदा जोडा</td></tr>';
+  };
+})();
   
 </script></body></html>
