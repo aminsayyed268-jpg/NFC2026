@@ -302,5 +302,11 @@ renderBoli();
   const oV=renderVPatti;renderVPatti=function(k){oV(k);fixRows('vSlip',false);};
   const oK=renderKPatti;renderKPatti=function(){oK();fixRows('kSlip',true);};
 })();
+  (function(){
+  const clean=el=>{if(el)el.innerHTML=el.innerHTML.replace(/सेवा शुल्क \/ कमिशन/g,'सेवा शुल्क').replace(/कमिशन/g,'सेवा शुल्क');};
+  clean(document.getElementById('tab-vyapari'));clean(document.getElementById('tab-kisan'));
+  const oV2=renderVPatti;renderVPatti=function(k){oV2(k);clean(document.getElementById('vSlip'));};
+  const oK2=renderKPatti;renderKPatti=function(){oK2();clean(document.getElementById('kSlip'));};
+})();
   
 </script></body></html>
