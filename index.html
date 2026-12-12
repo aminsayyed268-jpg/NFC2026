@@ -130,5 +130,6 @@ renderBoli();
   const oldK=renderKPatti;
   renderKPatti=function(){const oh=document.getElementById('kHam').value,ob=document.getElementById('kBha').value,n=document.getElementById('selK').value,sd=document.getElementById('fDate').value,tc=entries.filter(e=>e.k===n&&(!sd||e.d===sd)).reduce((a,b)=>a+b.c,0);if(document.getElementById('kHamM').value==='c')document.getElementById('kHam').value=(+oh||0)*tc;if(document.getElementById('kBhaM').value==='c')document.getElementById('kBha').value=(+ob||0)*tc;oldK();document.getElementById('kHam').value=oh;document.getElementById('kBha').value=ob;};
 })();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js');}
   
 </script></body></html>
