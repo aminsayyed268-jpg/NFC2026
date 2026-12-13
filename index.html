@@ -961,4 +961,62 @@ renderBoli();
   }
 })();
 </script>
+<script>
+(function(){
+  const rst=document.getElementById('btnFreshReset');
+  const bCard=document.querySelector('#tab-backup .cd');
+  if(!bCard)return;
+
+  if(rst){
+    rst.innerHTML='🔒 सर्व डेटा रीसेट करा (PIN लॉक)';
+    rst.onclick=function(){
+      const savedPin=localStorage.getItem('nfc_pin26')||localStorage.getItem('nfc_pin')||'';
+      const entered=prompt('🔐 डेटा रीसेट करण्यासाठी तुमचा ४-अंकी गुप्त PIN टाका:');
+      if(entered===null)return;
+      if(savedPin&&entered.trim()!==savedPin){
+        alert('❌ चुकीचा PIN! तुमचा सर्व डेटा १००% सुरक्षित आहे.');
+        return;
+      }
+      if(!confirm('⚠️ खात्री आहे का? यानंतर सर्व बोली, बिल, रोकड व कॅरेट हिशोब कायमचा पुसला जाईल!'))return;
+      entries=[];
+      rokad=[];
+      localStorage.removeItem('nfc_open26');
+      localStorage.removeItem('nfc_cr26');
+      localStorage.removeItem('nfc_mk26');
+      localStorage.removeItem('nfc_mv26');
+      if(typeof staff!=='undefined')staff.forEach(s=>{s.p=0;s.h=0;s.u=0;if(s.att)s.att={};});
+      if(typeof saveAll==='function')saveAll();
+      if(typeof saveStaff==='function')saveStaff();
+      alert('✅ सर्व डेटा सुरक्षितपणे रीसेट झाला!');
+      location.reload();
+    };
+  }
+
+  if(!document.getElementById('btnWaBackup')){
+    bCard.insertAdjacentHTML('beforeend','<button type="button" id="btnWaBackup" class="btn" style="background:#16a34a;color:#fff;margin-top:10px">💬 WhatsApp वर आजचा बॅकअप पाठवा</button>');
+    document.getElementById('btnWaBackup').onclick=async function(){
+      const data={
+        entries:typeof entries!=='undefined'?entries:[],
+        rokad:typeof rokad!=='undefined'?rokad:[],
+        staff:typeof staff!=='undefined'?staff:[],
+        open:localStorage.getItem('nfc_open26')||'{}',
+        cr:localStorage.getItem('nfc_cr26')||'{}',
+        rates:localStorage.getItem('nfc_wrate26')||'{}'
+      };
+      const dt=new Date().toISOString().slice(0,10);
+      const fname='NFC_Nashik_Backup_'+dt+'.json';
+      const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+      const file=new File([blob],fname,{type:'application/json'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file],title:'NFC नाशिक बॅकअप - '+dt});return;}catch(e){}
+      }
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=fname;
+      a.click();
+      alert('✅ बॅकअप फाईल ('+fname+') डाउनलोड झाली आहे!');
+    };
+  }
+})();
+</script>
 
