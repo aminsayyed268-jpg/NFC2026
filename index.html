@@ -779,3 +779,54 @@ renderBoli();
   });
 })();
 </script>
+<style>#printArea table{border-collapse:collapse!important;width:100%!important}#printArea th,#printArea td{border:1px solid #94a3b8!important;padding:6px 5px!important}#printArea th{border-color:#0b4f32!important}</style>
+<script>
+(function(){
+  const mergeRows=id=>{
+    const tb=document.querySelector('#'+id+' #printArea table tbody');
+    if(!tb)return;
+    const rows=[...tb.querySelectorAll('tr')];
+    const map=new Map();
+    let totCr=0,totWt=0;
+    rows.forEach(tr=>{
+      const tds=tr.querySelectorAll('td');
+      if(tds.length<5)return;
+      const item=tds[0].innerText.trim();
+      const cr=parseFloat(tds[1].innerText)||0;
+      const wt=parseFloat(tds[2].innerText)||0;
+      const rt=tds[3].innerText.trim();
+      const amt=parseFloat(tds[4].innerText.replace(/[^\d.-]/g,''))||0;
+      totCr+=cr; totWt+=wt;
+      const key=item+'||'+rt;
+      if(map.has(key)){
+        const cur=map.get(key);
+        cur.cr+=cr; cur.wt+=wt; cur.amt+=amt;
+      }else{
+        map.set(key,{item,cr,wt,rt,amt});
+      }
+    });
+    const finalWt=Number.isInteger(totWt)?totWt:totWt.toFixed(1);
+    tb.innerHTML=[...map.values()].map(x=>'<tr><td>'+x.item+'</td><td>'+x.cr+'</td><td>'+x.wt+'</td><td>'+x.rt+'</td><td>₹'+Math.round(x.amt)+'</td></tr>').join('')
+      +'<tr style="background:#f0fdf4;font-weight:800;border-top:2px solid #0b4f32;color:#0b4f32"><td>एकूण</td><td>'+totCr+' कॅरेट</td><td>'+finalWt+' किलो</td><td>-</td><td>-</td></tr>';
+  };
+  const oVm=renderVPatti;renderVPatti=function(k){oVm(k);mergeRows('vSlip');};
+  const oKm=renderKPatti;renderKPatti=function(){oKm();mergeRows('kSlip');};
+
+  const bTab=document.getElementById('tab-boli');
+  const cd=bTab?.querySelector('.cd:has(input[placeholder*="किसान"])')||bTab?.querySelector('.cd');
+  const kInp=cd?.querySelector('input[placeholder*="किसान"]');
+  const fInp=cd?.querySelector('input[placeholder*="फळ"], input[placeholder*="माल"]');
+  const vInp=cd?.querySelector('input[placeholder*="व्यापारी"]');
+  const addBtn=[...(cd?.querySelectorAll('button')||[])].find(b=>b.innerText.includes('बोली जोडा'));
+  if(addBtn&&kInp){
+    addBtn.addEventListener('click',()=>{
+      const keepK=kInp.value,keepF=fInp?fInp.value:'';
+      setTimeout(()=>{
+        if(keepK)kInp.value=keepK;
+        if(fInp&&keepF)fInp.value=keepF;
+        if(vInp)vInp.focus();
+      },30);
+    },true);
+  }
+})();
+</script>
