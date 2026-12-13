@@ -755,3 +755,27 @@ renderBoli();
   };
 })();
 </script>
+<script>
+(function(){
+  const bTab=document.getElementById('tab-boli');
+  if(!bTab)return;
+  const cd=bTab.querySelector('.cd:has(#kName), .cd:has(input[placeholder*="किसान"])')||bTab.querySelector('.cd');
+  if(!cd)return;
+  const inps=[...cd.querySelectorAll('input')];
+  const addBtn=[...cd.querySelectorAll('button')].find(b=>b.innerText.includes('बोली जोडा'));
+
+  inps.forEach((inp,i)=>{
+    inp.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){
+        e.preventDefault();
+        if(i<inps.length-1){
+          inps[i+1].focus();
+        }else if(addBtn){
+          addBtn.click();
+          setTimeout(()=>inps[0].focus(),50);
+        }
+      }
+    });
+  });
+})();
+</script>
