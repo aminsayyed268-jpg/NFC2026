@@ -943,4 +943,14 @@ renderBoli();
   };
 })();
 </script>
+<script>
+(function(){
+  const hidePct=id=>{
+    const pa=document.querySelector('#'+id+' #printArea');
+    if(pa)pa.innerHTML=pa.innerHTML.replace(/सेवा शुल्क\s*\([^)]*\)/g,'सेवा शुल्क');
+  };
+  const oVh=renderVPatti;renderVPatti=function(k){oVh(k);hidePct('vSlip');};
+  const oKh=renderKPatti;renderKPatti=function(){oKh();hidePct('kSlip');};
+})();
+</script>
 
