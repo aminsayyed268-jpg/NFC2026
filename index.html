@@ -863,3 +863,52 @@ renderBoli();
   };
 })();
 </script>
+<script>
+(function(){
+  const bTab=document.getElementById('tab-boli');
+  const kInp=bTab?.querySelector('input[placeholder*="किसान"]');
+  const fInp=bTab?.querySelector('input[placeholder*="फळ"], input[placeholder*="माल"]');
+  const tbl=bTab?.querySelector('table');
+  const fBar=document.getElementById('fQuickBar');
+
+  if(fBar&&fInp){
+    const gBar=document.createElement('div');
+    gBar.id='mosambiGradeBar';
+    gBar.style.cssText='grid-column:1/-1;display:none;flex-wrap:wrap;gap:5px;margin:2px 0 6px;padding:6px;background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px';
+    const grades=['१ नंबर','पोळा','सुपर पोळा','२ नंबर','रप्पस','मांगू'];
+    gBar.innerHTML='<span style="font-size:11px;font-weight:800;color:#b45309;width:100%">🍊 मोसंबी ग्रेड निवडा:</span>'+grades.map(g=>'<span onclick="pickGrade(\''+g+'\')" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:4px 9px;border-radius:12px;font-size:11.5px;font-weight:700;cursor:pointer">'+g+'</span>').join('');
+    fBar.insertAdjacentElement('afterend',gBar);
+
+    let baseFruit='मोसंबी';
+    const origPickF=window.pickF;
+    window.pickF=function(val){
+      if(origPickF)origPickF(val);
+      if(val.includes('मोसंबी')){
+        baseFruit=val;
+        gBar.style.display='flex';
+      }else{
+        gBar.style.display='none';
+      }
+    };
+    window.pickGrade=function(g){
+      fInp.value=baseFruit+' ('+g+')';
+      fInp.dispatchEvent(new Event('input',{bubbles:true}));
+      const vInp=bTab?.querySelector('input[placeholder*="व्यापारी"]');
+      if(vInp)vInp.focus();
+    };
+  }
+
+  if(kInp&&tbl){
+    const autoClean=()=>{
+      const cur=kInp.value.trim();
+      tbl.querySelectorAll('tbody tr').forEach(tr=>{
+        tr.style.display=(!cur||tr.innerText.includes(cur))?'':'none';
+      });
+    };
+    kInp.addEventListener('input',autoClean);
+    kInp.addEventListener('change',autoClean);
+    const tb=tbl.querySelector('tbody');
+    if(tb)new MutationObserver(autoClean).observe(tb,{childList:true});
+  }
+})();
+</script>
