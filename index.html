@@ -953,4 +953,12 @@ renderBoli();
   const oKh=renderKPatti;renderKPatti=function(){oKh();hidePct('kSlip');};
 })();
 </script>
+<script>
+(function(){
+  const gBar=document.getElementById('mosambiGradeBar');
+  if(gBar){
+    gBar.insertAdjacentHTML('beforeend','<span onclick="pickGrade(\'सरलट\')" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:4px 9px;border-radius:12px;font-size:11.5px;font-weight:700;cursor:pointer">सरलट</span>');
+  }
+})();
+</script>
 
