@@ -1690,3 +1690,22 @@ renderBoli();
   setTimeout(applyCenterOvalLogo,300);
 })();
 </script>
+<style>
+#printArea::after, .slp::after{
+  content: none !important;
+  display: none !important;
+}
+#printArea::before, .slp::before{
+  top: 48% !important;
+  left: 50% !important;
+  bottom: auto !important;
+  right: auto !important;
+  width: 240px !important;
+  height: 150px !important;
+  background-size: 100% 100% !important;
+  background-position: center center !important;
+  border-radius: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  opacity: 0.22 !important;
+}
+</style>
