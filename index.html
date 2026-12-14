@@ -1134,4 +1134,54 @@ renderBoli();
   }
 })();
 </script>
+<script>
+(function(){
+  const bTab=document.getElementById('tab-boli');
+  const tbl=bTab?.querySelector('table');
+  if(!tbl)return;
+
+  // १. लिस्टच्या वरती 'शोध (Search)' बॉक्स जोडा
+  tbl.insertAdjacentHTML('beforebegin','<div style="margin:6px 0"><input type="text" id="boliSearchInp" placeholder="🔍 किसान किंवा व्यापारी नाव शोधा..." style="width:100%;padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12.5px"></div>');
+
+  const sInp=document.getElementById('boliSearchInp');
+  sInp.addEventListener('input',function(){
+    const q=this.value.trim().toLowerCase();
+    tbl.querySelectorAll('tbody tr').forEach(tr=>{
+      tr.style.display=(!q||tr.innerText.toLowerCase().includes(q))?'':'none';
+    });
+  });
+
+  // २. समान किसान एकत्र (Group) दाखवण्याचे बटण
+  const shBtn=document.getElementById('btnShowAll');
+  if(shBtn&&!document.getElementById('btnGroupKisan')){
+    shBtn.insertAdjacentHTML('afterend',' <button type="button" id="btnGroupKisan" style="background:#0369a1;color:#fff;border:none;padding:8px 10px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;margin-top:4px">📂 किसाननुसार एकत्र यादी</button>');
+
+    document.getElementById('btnGroupKisan').onclick=function(){
+      let box=document.getElementById('kisanGroupBox');
+      if(box){box.remove();tbl.style.display='';return;}
+      const rows=[...tbl.querySelectorAll('tbody tr')].filter(r=>r.style.display!=='none');
+      const grp={};
+      rows.forEach(r=>{
+        const tds=r.querySelectorAll('td');
+        if(tds.length<5)return;
+        const kName=tds[0].innerText.split('\n')[0].trim();
+        const c=parseFloat(tds[1].innerText)||0;
+        const w=parseFloat(tds[2].innerText)||0;
+        const amt=parseFloat(tds[4].innerText.replace(/[₹,]/g,''))||0;
+        if(!grp[kName])grp[kName]={c:0,w:0,amt:0,trs:[]};
+        grp[kName].c+=c;grp[kName].w+=w;grp[kName].amt+=amt;grp[kName].trs.push(r.outerHTML);
+      });
+      box=document.createElement('div');
+      box.id='kisanGroupBox';
+      box.style.cssText='margin-top:6px';
+      Object.keys(grp).forEach((k,idx)=>{
+        const g=grp[k];
+        box.insertAdjacentHTML('beforeend','<div style="border:1px solid #cbd5e1;border-radius:8px;margin-bottom:6px;overflow:hidden"><div onclick="const d=document.getElementById(\'kg_'+idx+'\');d.style.display=d.style.display===\'none\'?\'block\':\'none\'" style="background:#f1f5f9;padding:8px 10px;font-size:12px;font-weight:800;color:#0f172a;display:flex;justify-content:space-between;cursor:pointer"><span>▸ '+k+' ('+g.trs.length+' नोंदी)</span><span style="color:#0b4f32">'+g.c+' कॅ. | ₹'+Math.round(g.amt).toLocaleString('en-IN')+'</span></div><div id="kg_'+idx+'" style="display:none;padding:4px"><table style="width:100%;font-size:11.5px;border-collapse:collapse">'+g.trs.join('')+'</table></div></div>');
+      });
+      tbl.style.display='none';
+      tbl.insertAdjacentElement('afterend',box);
+    };
+  }
+})();
+</script>
 
