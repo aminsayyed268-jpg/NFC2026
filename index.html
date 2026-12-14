@@ -1434,3 +1434,73 @@ renderBoli();
   };
 })();
 </script>
+<script>
+(function(){
+  const makeDirectEditable=(el,tip)=>{
+    if(!el||el.dataset.edReady)return;
+    el.dataset.edReady='1';
+    el.contentEditable='true';
+    el.style.cursor='text';
+    el.style.background='#fef9c3';
+    el.style.padding='1px 5px';
+    el.style.borderRadius='4px';
+    el.title=tip;
+    el.addEventListener('blur',()=>{el.style.background='transparent';});
+    el.addEventListener('focus',()=>{el.style.background='#fef9c3';});
+  };
+
+  const sortSlipByRate=slipId=>{
+    const pa=document.querySelector('#'+slipId+' #printArea');
+    if(!pa)return;
+
+    // १. भाव नुसार उतरत्या क्रमाने (मोठा भाव आधी) रांगा लावा
+    const tbl=pa.querySelector('table');
+    if(tbl){
+      const rows=[...tbl.querySelectorAll('tr')];
+      const itemRows=rows.filter(r=>{
+        const tds=r.querySelectorAll('td');
+        return tds.length>=5 && !r.innerText.includes('एकूण');
+      });
+      if(itemRows.length>1){
+        const parent=itemRows[0].parentNode;
+        const totalRow=rows.find(r=>r.innerText.includes('एकूण'));
+        itemRows.sort((a,b)=>{
+          const rA=parseFloat(a.querySelectorAll('td')[3].innerText.replace(/[₹,\s]/g,''))||0;
+          const rB=parseFloat(b.querySelectorAll('td')[3].innerText.replace(/[₹,\s]/g,''))||0;
+          return rB-rA;
+        });
+        itemRows.forEach(r=>totalRow?parent.insertBefore(r,totalRow):parent.appendChild(r));
+      }
+    }
+
+    // २. पावतीवरील तारीख (ता.:) थेट टाइप करून बदला
+    pa.querySelectorAll('div, span, td, p, b').forEach(el=>{
+      const txt=(el.innerText||'').trim();
+      if(txt.startsWith('ता.:') && txt.length<30){
+        makeDirectEditable(el,'येथे क्लिक करून तारीख बदला');
+      }
+      // ३. किसान किंवा व्यापारी नाव थेट पावतीवर बदला
+      if((txt.startsWith('किसान नाव:') || txt.startsWith('व्यापारी नाव:')) && txt.length<60){
+        const nextEl=el.nextElementSibling;
+        if(nextEl && nextEl.innerText.trim()){
+          makeDirectEditable(nextEl,'येथे क्लिक करून नाव बदला');
+        }else if(txt.replace(/किसान नाव:|व्यापारी नाव:/,'').trim().length>0){
+          makeDirectEditable(el,'येथे क्लिक करून नाव बदला');
+        }
+      }
+    });
+  };
+
+  const prevRK=window.renderKPatti;
+  window.renderKPatti=function(){
+    if(typeof prevRK==='function')prevRK();
+    sortSlipByRate('kSlip');
+  };
+
+  const prevRV=window.renderVPatti;
+  window.renderVPatti=function(k){
+    if(typeof prevRV==='function')prevRV(k);
+    sortSlipByRate('vSlip');
+  };
+})();
+</script>
