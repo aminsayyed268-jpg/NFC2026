@@ -1019,4 +1019,119 @@ renderBoli();
   }
 })();
 </script>
+<script>
+(function(){
+  const bTab=document.getElementById('tab-boli');
+  const cd=bTab?.querySelector('.cd:has(input[placeholder*="किसान"])')||bTab?.querySelector('.cd');
+  const kInp=cd?.querySelector('input[placeholder*="किसान"]');
+  const fInp=cd?.querySelector('input[placeholder*="फळ"], input[placeholder*="माल"]');
+  const vInp=cd?.querySelector('input[placeholder*="व्यापारी"]');
+  const cInp=cd?.querySelector('input[placeholder*="कॅरेट"]');
+  const addBtn=[...(cd?.querySelectorAll('button')||[])].find(b=>b.innerText.includes('बोली जोडा'));
+  const nw=document.getElementById('btnNewWork');
+
+  if(cd&&kInp&&vInp&&addBtn){
+    cd.insertAdjacentHTML('afterbegin','<div id="lockStatusBar" style="background:#ecfdf5;border:1.5px solid #0b4f32;color:#0b4f32;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:800;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center"><span id="lockTxt">🔓 नवीन किसान निवडा</span><button type="button" id="unlockKisanBtn" style="background:#dc2626;color:#fff;border:none;padding:3px 8px;border-radius:5px;font-size:11px;cursor:pointer;display:none">🔄 बदला</button></div>');
+
+    const lockTxt=document.getElementById('lockTxt');
+    const unlBtn=document.getElementById('unlockKisanBtn');
+
+    const syncLockUI=()=>{
+      const kv=kInp.value.trim();
+      if(kv){
+        lockTxt.innerHTML='🔒 चालू किसान: <span style="text-decoration:underline">'+kv+'</span>';
+        kInp.readOnly=true;
+        kInp.style.background='#f0fdf4';
+        unlBtn.style.display='inline-block';
+      }else{
+        lockTxt.innerHTML='🔓 नवीन किसान निवडा';
+        kInp.readOnly=false;
+        kInp.style.background='';
+        unlBtn.style.display='none';
+      }
+    };
+
+    unlBtn.onclick=()=>{
+      if(nw)nw.click();
+      kInp.readOnly=false;
+      kInp.value='';
+      if(fInp)fInp.value='';
+      vInp.value='';
+      syncLockUI();
+      kInp.focus();
+    };
+
+    kInp.addEventListener('change',syncLockUI);
+    kInp.addEventListener('blur',()=>{if(kInp.value.trim())syncLockUI();});
+
+    addBtn.addEventListener('click',()=>{
+      const keepK=kInp.value;
+      const keepF=fInp?fInp.value:'';
+      const keepV=vInp.value;
+      setTimeout(()=>{
+        if(keepK)kInp.value=keepK;
+        if(fInp&&keepF)fInp.value=keepF;
+        if(keepV)vInp.value=keepV;
+        syncLockUI();
+        if(cInp)cInp.focus();
+      },35);
+    });
+  }
+
+  const rTab=document.getElementById('tab-rokad');
+  if(rTab&&!document.getElementById('btnAllKhatwani')){
+    rTab.insertAdjacentHTML('afterbegin','<div class="cd" style="border:1.5px solid #0b4f32"><button type="button" id="btnAllKhatwani" class="btn" style="background:#0b4f32;color:#fff">📒 सर्व खाते खतवणी उघडा / बंद करा</button><div id="allKhatwaniBox" style="display:none;margin-top:10px"></div></div>');
+
+    window.openLedgerPerson=function(name){
+      const sel=rTab.querySelector('select');
+      if(sel){
+        sel.value=name;
+        sel.dispatchEvent(new Event('change',{bubbles:true}));
+        sel.scrollIntoView({behavior:'smooth',block:'center'});
+      }
+    };
+
+    document.getElementById('btnAllKhatwani').onclick=function(){
+      const box=document.getElementById('allKhatwaniBox');
+      if(box.style.display==='block'){box.style.display='none';return;}
+      const op=JSON.parse(localStorage.getItem('nfc_open26')||'{}');
+      const vMap={}, kMap={};
+      Object.keys(op).forEach(k=>{vMap[k]=(vMap[k]||0)+Number(op[k]||0);});
+      (typeof entries!=='undefined'?entries:[]).forEach(e=>{
+        const amt=(Number(e.w)||0)*(Number(e.r)||0);
+        if(e.v)vMap[e.v]=(vMap[e.v]||0)+amt;
+        if(e.k){
+          const comm=amt*(Number(typeof cfg!=='undefined'?cfg.comm:10)/100);
+          const ham=(Number(e.c)||0)*(Number(typeof cfg!=='undefined'?cfg.ham:5));
+          kMap[e.k]=(kMap[e.k]||0)+(amt-comm-ham);
+        }
+      });
+      (typeof rokad!=='undefined'?rokad:[]).forEach(r=>{
+        const a=Number(r.amt)||0;
+        if(r.p){
+          if(vMap[r.p]!==undefined)vMap[r.p]+=(r.t==='जमा'?-a:a);
+          if(kMap[r.p]!==undefined)kMap[r.p]+=(r.t==='नावे'?-a:a);
+        }
+      });
+      let vTot=0, kTot=0;
+      let h='<div style="font-size:11px;color:#475569;margin-bottom:4px">💡 कोणत्याही नावावर क्लिक केल्यास खाली त्याचे संपूर्ण खाते उघडेल:</div>';
+      h+='<div style="font-weight:800;color:#0b4f32;margin:6px 0">🏪 व्यापारी खतवणी (येणे बाकी):</div><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#e2e8f0"><th style="padding:5px;text-align:left">व्यापारी नाव</th><th style="padding:5px;text-align:right">निव्वळ बाकी ₹</th></tr>';
+      Object.keys(vMap).sort().forEach(n=>{
+        vTot+=vMap[n];
+        h+='<tr onclick="openLedgerPerson(\''+n.replace(/'/g,"\\'")+'\')" style="cursor:pointer"><td style="padding:6px 5px;border-bottom:1px solid #cbd5e1;color:#1d4ed8;font-weight:700;text-decoration:underline">'+n+'</td><td style="padding:6px 5px;border-bottom:1px solid #cbd5e1;text-align:right;font-weight:700;color:'+(vMap[n]>0?'#dc2626':'#16a34a')+'">₹ '+Math.round(vMap[n]).toLocaleString('en-IN')+'</td></tr>';
+      });
+      h+='<tr style="background:#f1f5f9;font-weight:800"><td style="padding:6px 5px">एकूण व्यापारी येणे बाकी</td><td style="padding:6px 5px;text-align:right;color:#dc2626">₹ '+Math.round(vTot).toLocaleString('en-IN')+'</td></tr></table>';
+
+      h+='<div style="font-weight:800;color:#0b4f32;margin:12px 0 6px">🌾 किसान खतवणी (देणे बाकी):</div><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#e2e8f0"><th style="padding:5px;text-align:left">किसान नाव</th><th style="padding:5px;text-align:right">देणे बाकी ₹</th></tr>';
+      Object.keys(kMap).sort().forEach(n=>{
+        kTot+=kMap[n];
+        h+='<tr onclick="openLedgerPerson(\''+n.replace(/'/g,"\\'")+'\')" style="cursor:pointer"><td style="padding:6px 5px;border-bottom:1px solid #cbd5e1;color:#1d4ed8;font-weight:700;text-decoration:underline">'+n+'</td><td style="padding:6px 5px;border-bottom:1px solid #cbd5e1;text-align:right;font-weight:700;color:'+(kMap[n]>0?'#b45309':'#16a34a')+'">₹ '+Math.round(kMap[n]).toLocaleString('en-IN')+'</td></tr>';
+      });
+      h+='<tr style="background:#f1f5f9;font-weight:800"><td style="padding:6px 5px">एकूण किसान देणे बाकी</td><td style="padding:6px 5px;text-align:right;color:#b45309">₹ '+Math.round(kTot).toLocaleString('en-IN')+'</td></tr></table>';
+      box.innerHTML=h;
+      box.style.display='block';
+    };
+  }
+})();
+</script>
 
