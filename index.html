@@ -1635,3 +1635,27 @@ renderBoli();
   pointer-events: none !important;
 }
 </style>
+<script>
+(function(){
+  const fixOvalWm=()=>{
+    document.querySelectorAll('#printArea').forEach(pa=>{
+      pa.style.position='relative';
+      // जुने तिरपे NFC NASHIK टेक्स्ट वॉटरमार्क लपवा
+      pa.querySelectorAll('div, span').forEach(el=>{
+        if(el.children.length===0 && el.innerText.trim()==='NFC NASHIK'){
+          el.style.display='none';
+        }
+      });
+      // गोल NFC लोगो शोधून मधोमध अंडाकृती (Oval) करा
+      pa.querySelectorAll('img, svg').forEach(el=>{
+        el.style.cssText='position:absolute !important;top:52% !important;left:50% !important;bottom:auto !important;right:auto !important;margin:0 !important;width:190px !important;height:190px !important;opacity:0.22 !important;transform:translate(-50%,-50%) scale(1.48,0.88) !important;border-radius:50% !important;pointer-events:none !important;z-index:1 !important;';
+      });
+    });
+  };
+  const oldRK=window.renderKPatti;
+  window.renderKPatti=function(){if(typeof oldRK==='function')oldRK();fixOvalWm();};
+  const oldRV=window.renderVPatti;
+  window.renderVPatti=function(k){if(typeof oldRV==='function')oldRV(k);fixOvalWm();};
+  setTimeout(fixOvalWm,200);
+})();
+</script>
