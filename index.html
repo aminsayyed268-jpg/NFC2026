@@ -1196,3 +1196,81 @@ renderBoli();
   });
 })();
 </script>
+<script>
+(function(){
+  if(navigator.storage&&navigator.storage.persist){navigator.storage.persist();}
+
+  const getFullData=()=>({
+    entries:typeof entries!=='undefined'?entries:[],
+    rokad:typeof rokad!=='undefined'?rokad:[],
+    staff:typeof staff!=='undefined'?staff:[],
+    open:localStorage.getItem('nfc_open26')||'{}',
+    cr:localStorage.getItem('nfc_cr26')||'{}',
+    rates:localStorage.getItem('nfc_wrate26')||'{}',
+    time:new Date().toLocaleString('en-IN')
+  });
+
+  let syncTimer=null;
+  window.triggerCloudSync=function(manual){
+    const url=localStorage.getItem('nfc_cloud_url')||'';
+    if(!url){if(manual)alert('⚠️ आधी खाली Cloud Sync लिंक पेस्ट करून सेव्ह करा!');return;}
+    const st=document.getElementById('cloudSyncStatus');
+    if(st)st.innerText='⏳ Cloud वर सेव्ह होत आहे...';
+    fetch(url,{method:'POST',mode:'no-cors',body:JSON.stringify(getFullData())})
+      .then(()=>{
+        const tm=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+        localStorage.setItem('nfc_last_sync',tm);
+        if(st)st.innerText='✅ ऑटो Cloud सुरक्षित ('+tm+')';
+        if(manual)alert('✅ संपूर्ण डेटा Google Cloud वर सुरक्षित सेव्ह झाला!');
+      })
+      .catch(()=>{if(st)st.innerText='⚠️ इंटरनेट बंद आहे (फोनमध्ये सेव्ह आहे)';});
+  };
+
+  const wrapSave=fnName=>{
+    if(typeof window[fnName]==='function'){
+      const orig=window[fnName];
+      window[fnName]=function(){
+        orig.apply(this,arguments);
+        clearTimeout(syncTimer);
+        syncTimer=setTimeout(()=>window.triggerCloudSync(false),2000);
+      };
+    }
+  };
+  wrapSave('saveAll');
+  wrapSave('saveStaff');
+
+  const bTab=document.getElementById('tab-backup');
+  if(bTab&&!document.getElementById('cloudSyncCard')){
+    const savedUrl=localStorage.getItem('nfc_cloud_url')||'';
+    const lastTm=localStorage.getItem('nfc_last_sync')||'अजून नाही';
+    bTab.insertAdjacentHTML('afterbegin','<div id="cloudSyncCard" class="cd" style="border:2px solid #0284c7;background:#f0f9ff"><div style="font-weight:800;color:#0369a1;font-size:14px;margin-bottom:4px">☁️ ऑटो Google Cloud सुरक्षा (Chrome झंझट मुक्त)</div><div id="cloudSyncStatus" style="font-size:11.5px;font-weight:700;color:#0b4f32;margin-bottom:8px">स्टेटस: '+(savedUrl?'✅ चालू (शेवटचे सिंक: '+lastTm+')':'⚠️ लिंक सेट केलेली नाही')+'</div><input type="text" id="cloudUrlInp" value="'+savedUrl+'" placeholder="Google Cloud Web App लिंक येथे पेस्ट करा..." style="width:100%;padding:8px;border:1.5px solid #7dd3fc;border-radius:8px;font-size:12px;margin-bottom:6px"><div style="display:flex;gap:6px"><button type="button" id="saveCloudUrlBtn" class="btn" style="background:#0284c7;color:#fff;flex:1;padding:9px;font-size:12px">💾 लिंक सेव्ह करा</button><button type="button" id="nowCloudSyncBtn" class="btn" style="background:#0b4f32;color:#fff;flex:1;padding:9px;font-size:12px">☁️ आत्ताच सिंक करा</button></div><button type="button" id="restoreCloudBtn" class="btn" style="background:#f59e0b;color:#fff;margin-top:7px;padding:9px;font-size:12px">📥 नवीन फोनवर Cloud मधून डेटा परत आणा</button></div>');
+
+    document.getElementById('saveCloudUrlBtn').onclick=()=>{
+      const u=document.getElementById('cloudUrlInp').value.trim();
+      localStorage.setItem('nfc_cloud_url',u);
+      alert('✅ Cloud लिंक सेव्ह झाली! आता प्रत्येक एंट्री आपोआप Cloud वर सेव्ह होईल.');
+      window.triggerCloudSync(false);
+    };
+    document.getElementById('nowCloudSyncBtn').onclick=()=>window.triggerCloudSync(true);
+    document.getElementById('restoreCloudBtn').onclick=async()=>{
+      const u=document.getElementById('cloudUrlInp').value.trim();
+      if(!u){alert('⚠️ आधी Cloud लिंक टाका!');return;}
+      if(!confirm('⚠️ Cloud मधील सुरक्षित डेटा या फोनवर परत आणायचा का?'))return;
+      try{
+        const res=await fetch(u);
+        const d=await res.json();
+        if(!d||!d.entries){alert('❌ Cloud वर डेटा सापडला नाही!');return;}
+        entries=d.entries||[];rokad=d.rokad||[];
+        if(d.staff)staff=d.staff;
+        if(d.open)localStorage.setItem('nfc_open26',d.open);
+        if(d.cr)localStorage.setItem('nfc_cr26',d.cr);
+        if(d.rates)localStorage.setItem('nfc_wrate26',d.rates);
+        if(typeof saveAll==='function')saveAll();
+        if(typeof saveStaff==='function')saveStaff();
+        alert('✅ संपूर्ण डेटा Cloud मधून १००% परत आला! ('+(d.time||'')+')');
+        location.reload();
+      }catch(err){alert('❌ डेटा आणताना अडचण आली. इंटरनेट तपासा.');}
+    };
+  }
+})();
+</script>
