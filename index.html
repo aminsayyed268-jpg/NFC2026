@@ -1274,3 +1274,55 @@ renderBoli();
   }
 })();
 </script>
+<script>
+(function(){
+  const kTab=document.getElementById('tab-kisan');
+  const kSel=kTab?.querySelector('select');
+  const kDt=kTab?.querySelector('input[type="date"]');
+  if(!kTab||!kSel||!kDt||document.getElementById('kAllDatesChk'))return;
+
+  kDt.insertAdjacentHTML('afterend','<label style="display:inline-flex;align-items:center;gap:5px;background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;padding:6px 9px;border-radius:8px;font-size:11.5px;font-weight:800;margin-top:6px;cursor:pointer"><input type="checkbox" id="kAllDatesChk" style="width:15px;height:15px"> 📅 सर्व दिवसांची एकत्र पट्टी (४-५ दिवस)</label>');
+
+  const chk=document.getElementById('kAllDatesChk');
+  const origRK=window.renderKPatti;
+
+  window.renderKPatti=function(){
+    if(!chk.checked){
+      kDt.disabled=false;
+      if(typeof origRK==='function')origRK();
+      return;
+    }
+    kDt.disabled=true;
+    const kn=kSel.value;
+    if(!kn){if(typeof origRK==='function')origRK();return;}
+
+    const allK=(typeof entries!=='undefined'?entries:[]).filter(e=>e.k===kn);
+    if(!allK.length){if(typeof origRK==='function')origRK();return;}
+
+    const realDt=kDt.value;
+    const grp={};
+    allK.forEach(e=>{
+      const key=(e.f||'')+'|'+(Number(e.r)||0);
+      if(!grp[key])grp[key]={k:kn,f:e.f,r:Number(e.r)||0,c:0,w:0,d:realDt};
+      grp[key].c+=(Number(e.c)||0);
+      grp[key].w+=(Number(e.w)||0);
+    });
+
+    const backupEntries=entries;
+    entries=Object.values(grp);
+    try{
+      if(typeof origRK==='function')origRK();
+      const pa=document.querySelector('#kSlip #printArea');
+      if(pa){
+        const dates=[...new Set(allK.map(x=>x.d).filter(Boolean))].sort();
+        const spanTxt=dates.length>1?' ('+dates[0]+' ते '+dates[dates.length-1]+')':'';
+        pa.innerHTML=pa.innerHTML.replace('किसान पट्टी','किसान एकत्र पट्टी'+spanTxt);
+      }
+    }finally{
+      entries=backupEntries;
+    }
+  };
+
+  chk.addEventListener('change',()=>window.renderKPatti());
+})();
+</script>
