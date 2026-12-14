@@ -1504,3 +1504,31 @@ renderBoli();
   };
 })();
 </script>
+<script>
+(function(){
+  const addImgBtn=(slipId,btnId)=>{
+    const slip=document.getElementById(slipId);
+    if(!slip||document.getElementById(btnId))return;
+    slip.insertAdjacentHTML('beforeend','<button type="button" id="'+btnId+'" class="btn" style="background:#0284c7;color:#fff;margin-top:8px">🖼️ फोटो (Image) डाउनलोड करा — Laptop / WhatsApp साठी</button>');
+    document.getElementById(btnId).onclick=async function(){
+      const pa=slip.querySelector('#printArea');
+      if(!pa)return;
+      if(typeof html2canvas==='undefined'){
+        const s=document.createElement('script');
+        s.src='https://cdn.'+'jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+        
+      
+        document.head.appendChild(s);
+        await new Promise(r=>s.onload=r);
+      }
+      const canvas=await html2canvas(pa,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+      const link=document.createElement('a');
+      link.download='NFC_Patti_'+Date.now()+'.png';
+      link.href=canvas.toDataURL('image/png');
+      link.click();
+    };
+  };
+  addImgBtn('kSlip','btnKImgDl');
+  addImgBtn('vSlip','btnVImgDl');
+})();
+</script>
