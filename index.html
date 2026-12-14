@@ -1659,3 +1659,34 @@ renderBoli();
   setTimeout(fixOvalWm,200);
 })();
 </script>
+<script>
+(function(){
+  const applyCenterOvalLogo=()=>{
+    document.querySelectorAll('#printArea').forEach(pa=>{
+      pa.style.position='relative';
+      // १. जुने सर्व वॉटरमार्क (NFC NASHIK किंवा जुना लोगो) लपवा
+      pa.querySelectorAll('*').forEach(el=>{
+        const txt=(el.innerText||'').trim();
+        const st=(el.getAttribute('style')||'').toLowerCase();
+        if(el.id!=='nfcCustomOvalWm' && (txt==='NFC NASHIK' || (st.includes('opacity') && (el.tagName==='IMG'||el.tagName==='SVG'||el.tagName==='DIV')))){
+          el.style.display='none';
+        }
+      });
+      // २. रसीदच्या एकदम मधोमध नवीन अंडाकृती (Oval) लोगो लावा
+      let wm=pa.querySelector('#nfcCustomOvalWm');
+      if(!wm){
+        wm=document.createElement('img');
+        wm.id='nfcCustomOvalWm';
+        wm.src='logo.png';
+        pa.appendChild(wm);
+      }
+      wm.style.cssText='position:absolute !important;top:54% !important;left:50% !important;transform:translate(-50%,-50%) scale(1.5,0.88) !important;width:190px !important;height:190px !important;border-radius:50% !important;opacity:0.18 !important;pointer-events:none !important;z-index:1 !important;display:block !important;';
+    });
+  };
+
+  // पावतीमध्ये कोणताही बदल होताच आपोआप मध्यभागी लोगो बसेल
+  const obs=new MutationObserver(()=>applyCenterOvalLogo());
+  obs.observe(document.body,{childList:true,subtree:true});
+  setTimeout(applyCenterOvalLogo,300);
+})();
+</script>
