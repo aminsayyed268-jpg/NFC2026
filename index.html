@@ -1600,3 +1600,18 @@ renderBoli();
   }
 })();
 </script>
+<style>
+#printArea, #printArea *{
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+#printArea > div[style*="position:absolute"],
+#printArea > div[style*="position: absolute"],
+#printArea img[style*="opacity"]{
+  top: 50% !important;
+  left: 50% !important;
+  bottom: auto !important;
+  right: auto !important;
+  transform: translate(-50%, -50%) !important;
+}
+</style>
