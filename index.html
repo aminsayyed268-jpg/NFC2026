@@ -1532,3 +1532,71 @@ renderBoli();
   addImgBtn('vSlip','btnVImgDl');
 })();
 </script>
+<script>
+(function(){
+  // १. NFC लोगो वॉटरमार्क एकदम मध्यभागी (Center) सेट करणे
+  const centerWm=()=>{
+    document.querySelectorAll('#printArea img').forEach(img=>{
+      const st=img.getAttribute('style')||'';
+      if(st.includes('opacity')||st.includes('absolute')){
+        img.style.top='52%';
+        img.style.left='50%';
+        img.style.bottom='auto';
+        img.style.right='auto';
+        img.style.transform='translate(-50%,-50%)';
+        img.style.width='210px';
+        img.style.height='210px';
+      }
+    });
+  };
+  const rK=window.renderKPatti;
+  window.renderKPatti=function(){if(typeof rK==='function')rK();centerWm();};
+  const rV=window.renderVPatti;
+  window.renderVPatti=function(k){if(typeof rV==='function')rV(k);centerWm();};
+  setTimeout(centerWm,300);
+
+  // २. किसान पट्टीत पैसे वाढवणे (+ वाढ / बोनस जोडा)
+  const kSlip=document.getElementById('kSlip');
+  if(kSlip&&!document.getElementById('btnKisanBonus')){
+    kSlip.insertAdjacentHTML('afterbegin','<div style="background:#fef3c7;border:1.5px solid #f59e0b;padding:7px 10px;border-radius:8px;margin-bottom:8px;display:flex;gap:6px;align-items:center;justify-content:space-between"><span style="font-size:11.5px;font-weight:800;color:#92400e">💰 किसान पट्टीत रक्कम वाढवायची आहे?</span><button type="button" id="btnKisanBonus" style="background:#0b4f32;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-size:11.5px;font-weight:700;cursor:pointer">+ वाढ / बोनस जोडा</button></div>');
+
+    document.getElementById('btnKisanBonus').onclick=function(){
+      const lbl=prompt('📝 कशाची वाढ आहे? (उदा. भाव वाढ / बोनस / भाडे मदत):','भाव वाढ');
+      if(lbl===null)return;
+      const amtStr=prompt('💵 किती रुपये (₹) पट्टीत वाढवायचे आहेत?','500');
+      const addAmt=parseFloat(amtStr)||0;
+      if(!addAmt)return;
+
+      const pa=document.querySelector('#kSlip #printArea');
+      if(!pa)return;
+
+      pa.querySelectorAll('tr, div, td, b, span').forEach(el=>{
+        if(el.children.length===0){
+          const m=el.innerText.match(/₹\s*([\d,]+(?:\.\d+)?)/);
+          if(m){
+            const parentTxt=(el.parentElement?.innerText||'');
+            if(parentTxt.includes('एकूण विक्री')||parentTxt.includes('निव्वळ देय')){
+              const oldVal=parseFloat(m[1].replace(/,/g,''))||0;
+              const newVal=Math.round(oldVal+addAmt);
+              el.innerText=el.innerText.replace(m[0],'₹ '+newVal.toLocaleString('en-IN'));
+            }
+          }
+        }
+      });
+
+      const tbl=pa.querySelector('table');
+      const totTr=[...(tbl?.querySelectorAll('tr')||[])].find(r=>r.innerText.includes('एकूण'));
+      if(totTr){
+        totTr.insertAdjacentHTML('beforebegin','<tr style="background:#fef9c3"><td style="padding:4px;font-weight:700">+ '+(lbl.trim()||'भाव वाढ')+'</td><td style="text-align:center">-</td><td style="text-align:center">-</td><td style="text-align:center">-</td><td style="text-align:right;font-weight:700">₹ '+addAmt.toLocaleString('en-IN')+'</td></tr>');
+        const tds=totTr.querySelectorAll('td');
+        const lastTd=tds[tds.length-1];
+        if(lastTd){
+          const oldT=parseFloat(lastTd.innerText.replace(/[₹,\s]/g,''))||0;
+          lastTd.innerText='₹ '+Math.round(oldT+addAmt).toLocaleString('en-IN');
+        }
+      }
+      alert('✅ पट्टीत ₹ '+addAmt+' ('+lbl+') जोडले गेले व एकूण रक्कम अपडेट झाली!');
+    };
+  }
+})();
+</script>
