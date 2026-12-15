@@ -1722,3 +1722,84 @@ renderBoli();
   opacity: 0.16 !important;
 }
 </style>
+<script>
+(function(){
+  const bTab=document.getElementById('tab-boli');
+  const cd=bTab?.querySelector('.cd:has(input[placeholder*="किसान"])')||bTab?.querySelector('.cd');
+  const cInp=document.getElementById('crates')||cd?.querySelector('input[placeholder*="कॅरेट"]');
+  const wInp=document.getElementById('weight')||cd?.querySelector('input[placeholder*="वजन"]');
+  const rInp=document.getElementById('rate')||cd?.querySelector('input[placeholder*="भाव"]');
+  const fDate=document.getElementById('fDate');
+  const addBtn=document.getElementById('saveBtn')||[...(cd?.querySelectorAll('button')||[])].find(b=>b.innerText.includes('बोली जोडा'));
+
+  if(!cd||!cInp||!wInp||!rInp||!addBtn)return;
+
+  // १. फॉर्मच्या वरती 'बोलीची तारीख' आणि 'कॅरेट/बॉक्स भाव' स्विच जोडा
+  const todayStr=new Date().toISOString().slice(0,10);
+  cd.insertAdjacentHTML('afterbegin',`
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:7px;background:#f0fdf4;padding:6px 8px;border:1.5px solid #0b4f32;border-radius:8px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:4px;flex:1;min-width:135px">
+        <span style="font-size:11.5px;font-weight:800;color:#0b4f32">📅 तारीख:</span>
+        <input type="date" id="boliEntryDate" value="${fDate?.value||todayStr}" style="padding:4px 6px;border:1px solid #86efac;border-radius:6px;font-size:12px;font-weight:700;background:#fff">
+      </div>
+      <div style="display:flex;gap:4px">
+        <button type="button" id="modeKgBtn" style="background:#0b4f32;color:#fff;border:none;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">⚖️ वजन भाव</button>
+        <button type="button" id="modeBoxBtn" style="background:#e2e8f0;color:#0f172a;border:none;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">📦 कॅरेट/बॉक्स भाव</button>
+      </div>
+    </div>
+  `);
+
+  const bDate=document.getElementById('boliEntryDate');
+  const mKg=document.getElementById('modeKgBtn');
+  const mBox=document.getElementById('modeBoxBtn');
+  let isBoxMode=false;
+
+  // तारीख बदलताच खालील यादीची तारीखही आपोआप सिंक होईल
+  bDate.addEventListener('change',()=>{
+    if(fDate){
+      fDate.value=bDate.value;
+      fDate.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  });
+
+  mKg.onclick=()=>{
+    isBoxMode=false;
+    mKg.style.background='#0b4f32';mKg.style.color='#fff';
+    mBox.style.background='#e2e8f0';mBox.style.color='#0f172a';
+    wInp.placeholder='वजन (Kg)';
+    rInp.placeholder='भाव (₹/Kg)';
+  };
+
+  mBox.onclick=()=>{
+    isBoxMode=true;
+    mBox.style.background='#0b4f32';mBox.style.color='#fff';
+    mKg.style.background='#e2e8f0';mKg.style.color='#0f172a';
+    wInp.placeholder='वजन (ऐच्छिक 0)';
+    rInp.placeholder='भाव (₹ प्रति कॅरेट/बॉक्स)';
+    if(!wInp.value)wInp.value='0';
+  };
+
+  // कॅरेट/बॉक्स मोड चालू असल्यास कॅरेट संख्येनुसार रक्कम आणि निवडलेली तारीख सेव्ह करा
+  const origAddBoli=window.addBoli;
+  if(typeof origAddBoli==='function'){
+    window.addBoli=function(){
+      const chosenDate=bDate.value||todayStr;
+      const cVal=parseFloat(cInp.value)||0;
+      const origW=wInp.value;
+      if(isBoxMode && cVal>0){
+        wInp.value=cVal;
+      }
+      origAddBoli.apply(this,arguments);
+      if(typeof entries!=='undefined' && entries.length>0){
+        entries[0].d=chosenDate;
+        if(isBoxMode){
+          entries[0].w=parseFloat(origW)||0;
+          entries[0].boxMode=true;
+        }
+        if(typeof saveAll==='function')saveAll();
+        if(typeof renderBoli==='function')renderBoli();
+      }
+    };
+  }
+})();
+</script>
