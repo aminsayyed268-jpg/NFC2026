@@ -1920,4 +1920,98 @@ renderBoli();
   setTimeout(()=>{refreshNames();renderKhataPage();},500);
 })();
 </script>
+<script>
+(function(){
+  const rTab=document.getElementById('tab-rokad');
+  if(!rTab||document.getElementById('outAlertBox'))return;
+
+  rTab.insertAdjacentHTML('afterbegin',`
+    <div id="outAlertBox" class="cd" style="border:2px solid #dc2626;background:linear-gradient(135deg,#fef2f2,#fffbeb);margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div style="font-weight:900;color:#991b1b;font-size:14px">🚨 उधारी अलर्ट (मोठी येणे बाकी हायलाईट)</div>
+        <span id="outTotBadge" style="background:#dc2626;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:800">₹0</span>
+      </div>
+      <div id="outAlertList" style="font-size:12px"></div>
+      <div style="display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #fca5a5">
+        <button type="button" id="btnPrintVasuli" class="btn" style="flex:1;background:#1e3a8a;color:#fff;padding:8px;font-size:11.5px;font-weight:800">🖨️ वसूली यादी प्रिंट / PDF</button>
+        <button type="button" id="btnWaVasuli" class="btn" style="flex:1;background:#0b4f32;color:#fff;padding:8px;font-size:11.5px;font-weight:800">💬 वसूली यादी WhatsApp</button>
+      </div>
+    </div>
+  `);
+
+  let curDues=[];
+  const renderOutAlerts=()=>{
+    const listEl=document.getElementById('outAlertList'),totEl=document.getElementById('outTotBadge');
+    if(!listEl)return;
+    const allE=typeof entries!=='undefined'?entries:[],allR=typeof rokad!=='undefined'?rokad:[],openObj=JSON.parse(localStorage.getItem('nfc_open26')||'{}');
+    const balMap={...openObj};
+
+    allE.forEach(e=>{
+      if(!e.v||/कॅश|cash/i.test(e.v))return;
+      const q=e.boxMode?(Number(e.c)||0):(Number(e.w)||0);
+      balMap[e.v]=(Number(balMap[e.v])||0)+Math.round(q*(Number(e.r)||0));
+    });
+    allR.forEach(r=>{
+      const nm=r.p||r.n||'';
+      if(!nm||!(nm in balMap)||/कॅश|cash/i.test(nm))return;
+      const isJ=(r.t==='jama'||r.type==='jama');
+      balMap[nm]+=isJ?-(Number(r.a)||0):(Number(r.a)||0);
+    });
+
+    curDues=Object.entries(balMap)
+      .filter(([nm,b])=>b>0&&!/कॅश|cash/i.test(nm))
+      .sort((a,b)=>b[1]-a[1]);
+
+    const grand=curDues.reduce((s,x)=>s+x[1],0);
+    if(totEl)totEl.innerText='एकूण: ₹'+grand.toLocaleString('en-IN');
+
+    if(!curDues.length){
+      listEl.innerHTML='<div style="color:#15803d;font-weight:700;padding:4px">✅ सध्या कोणत्याही व्यापारीकडे मोठी उधारी बाकी नाही!</div>';
+      return;
+    }
+
+    listEl.innerHTML=curDues.map(([nm,b])=>{
+      const isHigh=b>=10000;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-bottom:5px;background:${isHigh?'#fee2e2':'#fff'};border-left:4px solid ${isHigh?'#dc2626':'#f59e0b'};border-radius:6px">
+        <div>
+          <span style="font-weight:900;color:#0f172a;font-size:13px">${isHigh?'🔴':'🟠'} ${nm}</span>
+          <div style="font-size:12px;font-weight:800;color:${isHigh?'#b91c1c':'#b45309'}">बाकी: ₹${b.toLocaleString('en-IN')}</div>
+        </div>
+        <button type="button" data-rem-nm="${nm}" data-rem-amt="${b}" style="background:#16a34a;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:11.5px;font-weight:800;cursor:pointer">🔔 रिमाइंडर</button>
+      </div>`;
+    }).join('');
+
+    listEl.querySelectorAll('button[data-rem-nm]').forEach(btn=>{
+      btn.onclick=()=>{
+        const nm=btn.getAttribute('data-rem-nm'),amt=Number(btn.getAttribute('data-rem-amt')||0).toLocaleString('en-IN');
+        const msg=`🙏 नमस्कार *${nm}*,\n\nआपल्याकडे *नॅशनल फ्रुट कंपनी (NFC नाशिक)* यांची आजपर्यंतची निव्वळ येणे बाकी *₹${amt}* शिल्लक आहे.\n\nकृपया लवकरात लवकर रक्कम जमा करून सहकार्य करावे. धन्यवाद!\n*- नॅशनल फ्रुट कंपनी (नाशिक)*`;
+        window.open('https://'+'wa.me/?text='+encodeURIComponent(msg),'_blank');
+      };
+    });
+  };
+
+  document.getElementById('btnPrintVasuli').onclick=()=>{
+    if(!curDues.length){alert('⚠️ वसूलीसाठी कोणतीही बाकी यादी उपलब्ध नाही!');return;}
+    const tot=curDues.reduce((s,x)=>s+x[1],0),today=new Date().toLocaleDateString('en-IN');
+    const w=window.open('','_blank');
+    w.document.write(`<html><head><title>वसूली यादी - NFC नाशिक</title><style>body{font-family:sans-serif;padding:16px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #333;padding:8px;font-size:13px}th{background:#f1f5f9}</style></head><body><h2 style="margin:0;text-align:center;color:#0b4f32">नॅशनल फ्रुट कंपनी (NFC नाशिक)</h2><div style="text-align:center;font-weight:bold;margin:4px 0 10px">📋 व्यापारी उधारी वसूली यादी — तारीख: ${today}</div><table><thead><tr><th>क्र.</th><th style="text-align:left">व्यापारीचे नाव</th><th style="text-align:right">एकूण बाकी (₹)</th><th style="width:110px">मिळालेली रक्कम</th><th style="width:110px">सही / शेरा</th></tr></thead><tbody>${curDues.map((x,i)=>`<tr><td style="text-align:center">${i+1}</td><td><b>${x[0]}</b></td><td style="text-align:right"><b>₹ ${x[1].toLocaleString('en-IN')}</b></td><td></td><td></td></tr>`).join('')}</tbody><tfoot><tr style="background:#fef2f2"><td colspan="2"><b>एकूण वसूली बाकी</b></td><td style="text-align:right"><b>₹ ${tot.toLocaleString('en-IN')}</b></td><td colspan="2"></td></tr></tfoot></table><script>window.onload=function(){window.print();}<\/script></body></html>`);
+    w.document.close();
+  };
+
+  document.getElementById('btnWaVasuli').onclick=()=>{
+    if(!curDues.length){alert('⚠️ वसूलीसाठी कोणतीही बाकी यादी उपलब्ध नाही!');return;}
+    const tot=curDues.reduce((s,x)=>s+x[1],0),today=new Date().toLocaleDateString('en-IN');
+    let msg=`*📋 नॅशनल फ्रुट कंपनी (NFC नाशिक)*\n*वसूली यादी (दि. ${today})*\n----------------------\n`;
+    curDues.forEach((x,i)=>{msg+=`${i+1}. *${x[0]}* — ₹${x[1].toLocaleString('en-IN')}\n`;});
+    msg+=`======================\n*💰 एकूण वसूली बाकी: ₹${tot.toLocaleString('en-IN')}*`;
+    window.open('https://'+'wa.me/?text='+encodeURIComponent(msg),'_blank');
+  };
+
+  const origNav=window.showTab;
+  if(typeof origNav==='function'){
+    window.showTab=function(t){origNav.apply(this,arguments);if(t==='rokad')renderOutAlerts();};
+  }
+  setTimeout(renderOutAlerts,500);
+})();
+</script>
 
