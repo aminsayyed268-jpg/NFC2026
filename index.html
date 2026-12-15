@@ -1803,3 +1803,67 @@ renderBoli();
   }
 })();
 </script>
+<script>
+(function(){
+  if(navigator.storage && navigator.storage.persist){ navigator.storage.persist(); }
+
+  const ua = navigator.userAgent || '';
+  if(/WhatsApp|FBAN|FBAV|Instagram/i.test(ua) && !document.getElementById('waChromeWarn')){
+    document.body.insertAdjacentHTML('afterbegin', '<div id="waChromeWarn" style="background:#dc2626;color:#fff;text-align:center;padding:7px 10px;font-size:12px;font-weight:800;position:sticky;top:0;z-index:99999">⚠️ डेटा कायम सेव्ह राहण्यासाठी वरच्या ⋮ (तीन डॉट) वर दाबून "Open in Chrome" करा!</div>');
+  }
+
+  const DB_NAME = 'MandiVaultDB_v1', STORE = 'kv';
+  const openVault = () => new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+
+  const backupAllKeys = async () => {
+    try {
+      const db = await openVault();
+      const tx = db.transaction(STORE, 'readwrite');
+      const st = tx.objectStore(STORE);
+      for(let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i);
+        if(k && (k.includes('nfc') || k.includes('pin') || k.includes('trial') || k.includes('mandi'))){
+          st.put(localStorage.getItem(k), k);
+        }
+      }
+    } catch(e){}
+  };
+
+  const restoreIfEmpty = async () => {
+    try {
+      const hasPin = Object.keys(localStorage).some(k => k.toLowerCase().includes('pin'));
+      const hasEntries = localStorage.getItem('nfc_ent26') || localStorage.getItem('entries');
+      if(hasPin && hasEntries) { backupAllKeys(); return; }
+
+      const db = await openVault();
+      const tx = db.transaction(STORE, 'readonly');
+      const st = tx.objectStore(STORE);
+      const keysReq = st.getAllKeys();
+      keysReq.onsuccess = () => {
+        const keys = keysReq.result || [];
+        if(!keys.length) return;
+        let restored = 0;
+        keys.forEach(k => {
+          const vReq = st.get(k);
+          vReq.onsuccess = () => {
+            if(vReq.result && !localStorage.getItem(k)){
+              localStorage.setItem(k, vReq.result);
+              restored++;
+            }
+          };
+        });
+        tx.oncomplete = () => { if(restored > 0) location.reload(); };
+      };
+    } catch(e){}
+  };
+
+  restoreIfEmpty();
+  setInterval(backupAllKeys, 3000);
+  window.addEventListener('beforeunload', backupAllKeys);
+})();
+</script>
