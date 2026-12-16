@@ -2014,4 +2014,42 @@ renderBoli();
   setTimeout(renderOutAlerts,500);
 })();
 </script>
+<script>
+(function(){
+  const fixBoxPattiWeight=()=>{
+    document.querySelectorAll('#printArea table').forEach(tbl=>{
+      let subW=0,fixed=false;
+      tbl.querySelectorAll('tbody tr').forEach(tr=>{
+        const tds=tr.querySelectorAll('td');
+        if(tds.length>=5){
+          const c=parseFloat((tds[1].innerText||'').replace(/[^\d.]/g,''))||0;
+          const w=parseFloat((tds[2].innerText||'').replace(/[^\d.]/g,''))||0;
+          const r=parseFloat((tds[3].innerText||'').replace(/[^\d.]/g,''))||0;
+          const amt=parseFloat((tds[4].innerText||'').replace(/[^\d.]/g,''))||0;
+          // जर कॅरेट आणि वजन दोन्ही एकच असतील आणि कॅरेट × भाव = रक्कम जुळत असेल, तर ते कॅरेट/बॉक्स भाव आहे
+          if(c>0 && c===w && Math.round(c*r)===Math.round(amt) && !tds[2].dataset.boxFixed){
+            tds[2].dataset.boxFixed='1';
+            tds[2].innerText='-';
+            subW+=w;
+            fixed=true;
+          }
+        }
+      });
+      if(fixed){
+        tbl.querySelectorAll('tfoot td, tbody tr:last-child td').forEach(td=>{
+          const m=(td.innerText||'').match(/(\d+(?:\.\d+)?)\s*किलो/);
+          if(m){
+            const oldTot=parseFloat(m[1])||0;
+            const newTot=Math.max(0,Math.round((oldTot-subW)*100)/100);
+            td.innerText=td.innerText.replace(m[0],newTot+' किलो');
+          }
+        });
+      }
+    });
+  };
+  const obs=new MutationObserver(()=>fixBoxPattiWeight());
+  obs.observe(document.body,{childList:true,subtree:true});
+  setTimeout(fixBoxPattiWeight,250);
+})();
+</script>
 
