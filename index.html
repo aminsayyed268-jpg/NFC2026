@@ -2052,4 +2052,11 @@ renderBoli();
   setTimeout(fixBoxPattiWeight,250);
 })();
 </script>
+<script>
+document.querySelectorAll('#tab-boli select').forEach(s=>{
+  if(![...s.options].some(o=>o.value.includes('काश्मिरी'))){
+    s.insertAdjacentHTML('beforeend','<option value="काश्मिरी ॲपल बोर">काश्मिरी ॲपल बोर</option>');
+  }
+});
+</script>
 
