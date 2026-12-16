@@ -2081,3 +2081,229 @@ document.querySelectorAll('#tab-boli select').forEach(s=>{
 })();
 </script>
 
+<script>
+(function(){
+  const hd=document.querySelector('.hd');
+  if(!hd||document.getElementById('langBarBox'))return;
+
+  hd.insertAdjacentHTML('beforeend','<div id="langBarBox" style="display:flex;gap:4px;margin-left:auto;margin-right:6px"><button type="button" data-lg="mr" style="background:#fff;color:#0b4f32;border:none;padding:4px 7px;border-radius:6px;font-size:11px;font-weight:900;cursor:pointer">मराठी</button><button type="button" data-lg="hi" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid #fff;padding:4px 7px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer">हिंदी</button><button type="button" data-lg="en" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid #fff;padding:4px 7px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer">EN</button></div>');
+
+  const dict={
+    '१. बोली / स्कॅन':{hi:'१. बोली / स्कैन',en:'1. Auction / Scan'},
+    '२. व्यापारी पट्टी':{hi:'२. व्यापारी बिल',en:'2. Buyer Bill'},
+    '३. किसान पट्टी':{hi:'३. किसान पट्टी',en:'3. Farmer Patti'},
+    '४. रोकड / खाते':{hi:'४. रोकड़ / खाते',en:'4. Cash / Ledger'},
+    '५. हजेरी / स्टाफ':{hi:'५. हाजिरी / स्टाफ',en:'5. Staff Attendance'},
+    '६. बॅकअप / डेटा':{hi:'६. बैकअप / डेटा',en:'6. Backup / Data'},
+    'सेटिंग':{hi:'सेटिंग',en:'Settings'},
+    'नवीन बोली नोंद':{hi:'नई बोली एंट्री',en:'New Auction Entry'},
+    '+ बोली जोडा':{hi:'+ बोली जोड़ें',en:'+ Add Entry'},
+    'आजची बोली यादी':{hi:'आज की बोली सूची',en:"Today's Entries"},
+    'वजन भाव':{hi:'वजन भाव',en:'By Weight'},
+    'कॅरेट/बॉक्स भाव':{hi:'कैरेट/बॉक्स भाव',en:'By Crate/Box'},
+    'किसान नाव':{hi:'किसान का नाम',en:'Farmer Name'},
+    'व्यापारी नाव (उदा. कॅश)':{hi:'व्यापारी का नाम (उदा. कैश)',en:'Buyer Name (e.g. Cash)'},
+    'फळ / माल (उदा. डाळिंब)':{hi:'फल / माल (उदा. अनार)',en:'Fruit / Item'},
+    'कॅरेट':{hi:'कैरेट',en:'Crates'},
+    'वजन (Kg)':{hi:'वजन (Kg)',en:'Weight (Kg)'},
+    'भाव (₹)':{hi:'भाव (₹)',en:'Rate (₹)'}
+  };
+
+  const applyLang=(lang)=>{
+    localStorage.setItem('msp_lang',lang);
+    document.querySelectorAll('#langBarBox button').forEach(b=>{
+      const act=b.getAttribute('data-lg')===lang;
+      b.style.background=act?'#fff':'rgba(255,255,255,0.2)';
+      b.style.color=act?'#0b4f32':'#fff';
+    });
+
+    document.querySelectorAll('button, h2, h3, b, span, div').forEach(el=>{
+      if(el.children.length>0)return;
+      const cur=(el.innerText||'').trim();
+      if(!el.dataset.origMr && dict[cur])el.dataset.origMr=cur;
+      const base=el.dataset.origMr;
+      if(base && dict[base]){
+        el.innerText=lang==='mr'?base:(dict[base][lang]||base);
+      }
+    });
+
+    document.querySelectorAll('input[placeholder]').forEach(inp=>{
+      const cur=inp.getAttribute('placeholder')||'';
+      if(!inp.dataset.origMr && dict[cur])inp.dataset.origMr=cur;
+      const base=inp.dataset.origMr;
+      if(base && dict[base]){
+        inp.setAttribute('placeholder',lang==='mr'?base:(dict[base][lang]||base));
+      }
+    });
+  };
+
+  document.querySelectorAll('#langBarBox button').forEach(b=>{
+    b.onclick=()=>applyLang(b.getAttribute('data-lg'));
+  });
+  const saved=localStorage.getItem('msp_lang')||'mr';
+  if(saved!=='mr')setTimeout(()=>applyLang(saved),300);
+})();
+</script>
+<script>
+(function(){
+  const dInp=document.querySelector('#tab-boli input[type="date"]');
+  if(!dInp||document.getElementById('btnTodayDate'))return;
+
+  // १. तारीख बॉक्सच्या बाजूला झटपट 'आज' बटण लावा
+  const tBtn=document.createElement('button');
+  tBtn.type='button';tBtn.id='btnTodayDate';tBtn.innerText='📅 आज';
+  tBtn.style.cssText='background:#0b4f32;color:#fff;border:none;border-radius:6px;padding:6px 9px;font-size:11px;font-weight:800;margin-left:5px;cursor:pointer';
+  dInp.parentElement.appendChild(tBtn);
+
+  let lockedDate='';
+  dInp.addEventListener('change',()=>{ lockedDate=dInp.value; });
+
+  tBtn.onclick=()=>{
+    const today=new Date().toISOString().slice(0,10);
+    dInp.value=today;lockedDate='';
+    dInp.dispatchEvent(new Event('change'));
+  };
+
+  // २. बोली जोडल्यानंतर जर तुम्ही Back Date निवडली असेल तर तीच तारीख कायम ठेवा
+  const origAdd=window.addBoli;
+  if(typeof origAdd==='function'){
+    window.addBoli=function(){
+      const keep=lockedDate||dInp.value;
+      origAdd.apply(this,arguments);
+      if(keep){ dInp.value=keep; }
+    };
+  }
+})();
+</script>
+<script>
+(function(){
+  const bTab=document.getElementById('tab-boli');
+  if(!bTab||document.getElementById('boliFilterBox'))return;
+
+  // 'आजची बोली यादी' च्या वरती स्मार्ट फिल्टर बार जोडा
+  const cards=bTab.querySelectorAll('.cd');
+  const listCard=cards[cards.length-1];
+  if(!listCard)return;
+
+  listCard.insertAdjacentHTML('afterbegin',`
+    <div id="boliFilterBox" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:8px;padding:7px;margin-bottom:8px">
+      <div style="display:flex;gap:5px;margin-bottom:6px">
+        <input type="text" id="bfSearchInp" placeholder="🔍 किसान, व्यापारी किंवा फळ शोधा..." style="flex:1;padding:6px 8px;border:1.5px solid #0b4f32;border-radius:6px;font-size:12px;font-weight:700;background:#fff">
+        <button type="button" id="bfClearBtn" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:0 10px;font-size:11px;font-weight:800;cursor:pointer">✖</button>
+      </div>
+      <div style="display:flex;gap:5px">
+        <button type="button" data-bf-mode="all" style="flex:1;background:#0b4f32;color:#fff;border:none;padding:5px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer">सर्व बोली</button>
+        <button type="button" data-bf-mode="kg" style="flex:1;background:#e2e8f0;color:#0f172a;border:none;padding:5px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer">⚖️ वजन भाव</button>
+        <button type="button" data-bf-mode="box" style="flex:1;background:#e2e8f0;color:#0f172a;border:none;padding:5px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer">📦 कॅरेट भाव</button>
+      </div>
+    </div>
+  `);
+
+  let curMode='all';
+  const sInp=document.getElementById('bfSearchInp');
+
+  const runBoliFilter=()=>{
+    const q=(sInp.value||'').trim().toLowerCase();
+    document.querySelectorAll('#boliFilterBox button[data-bf-mode]').forEach(b=>{
+      const act=b.getAttribute('data-bf-mode')===curMode;
+      b.style.background=act?'#0b4f32':'#e2e8f0';
+      b.style.color=act?'#fff':'#0f172a';
+    });
+
+    listCard.querySelectorAll('tr, .boli-item, div[style*="border-bottom"]').forEach(row=>{
+      if(row.closest('#boliFilterBox')||row.querySelector('th'))return;
+      const txt=(row.innerText||'').toLowerCase();
+      if(!txt.includes('₹'))return;
+      const matchTxt=!q||txt.includes(q);
+      const isBox=txt.includes('कॅरेट भाव')||txt.includes('box')||/0\.0\s*kg/i.test(txt);
+      const matchMode=curMode==='all'||(curMode==='box'&&isBox)||(curMode==='kg'&&!isBox);
+      row.style.display=(matchTxt&&matchMode)?'':'none';
+    });
+  };
+
+  sInp.addEventListener('input',runBoliFilter);
+  document.getElementById('bfClearBtn').onclick=()=>{sInp.value='';curMode='all';runBoliFilter();};
+  document.querySelectorAll('#boliFilterBox button[data-bf-mode]').forEach(b=>{
+    b.onclick=()=>{curMode=b.getAttribute('data-bf-mode');runBoliFilter();};
+  });
+})();
+</script>
+<script>
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Backspace') return;
+  const el = document.activeElement;
+  if(!el || !['INPUT','SELECT'].includes(el.tagName) || el.type === 'date' || el.type === 'file') return;
+
+  // जेव्हा बॉक्स रिकामा असेल तेव्हा Backspace दाबताच आपोआप मागच्या बॉक्सवर जा
+  if((el.value || '') === ''){
+    const fields = [...document.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="date"]), select')]
+      .filter(f => f.offsetParent !== null && !f.disabled);
+    const idx = fields.indexOf(el);
+    if(idx > 0){
+      e.preventDefault();
+      fields[idx - 1].focus();
+    }
+  }
+});
+</script>
+<script>
+(function(){
+  const origAdd = window.addBoli;
+  if(typeof origAdd !== 'function' || window._smartMergeInstalled) return;
+  window._smartMergeInstalled = true;
+
+  window.addBoli = function(){
+    const dInp = document.querySelector('#tab-boli input[type="date"]');
+    const kInp = document.querySelector('#tab-boli input[placeholder*="किसान"]');
+    const vInp = document.querySelector('#tab-boli input[placeholder*="व्यापारी"]');
+    const fInp = document.querySelector('#tab-boli input[placeholder*="फळ"]');
+    const cInp = document.querySelector('#tab-boli input[placeholder*="कॅरेट"]');
+    const wInp = document.querySelector('#tab-boli input[placeholder*="वजन"]');
+    const rInp = document.querySelector('#tab-boli input[placeholder*="भाव"]');
+
+    const dt = dInp ? dInp.value : '';
+    const k = (kInp ? kInp.value : '').trim();
+    const v = (vInp ? vInp.value : '').trim();
+    const f = (fInp ? fInp.value : '').trim();
+    const c = Number(cInp ? cInp.value : 0) || 0;
+    const w = Number(wInp ? wInp.value : 0) || 0;
+    const r = Number(rInp ? rInp.value : 0) || 0;
+
+    if(typeof entries !== 'undefined' && k && r > 0){
+      // त्याच दिवशी, त्याच किसानची, त्याच मालाची व त्याच भावाची जुनी बोली शोधा
+      const match = entries.find(e =>
+        e.d === dt &&
+        (e.k || '').trim().toLowerCase() === k.toLowerCase() &&
+        (e.v || '').trim().toLowerCase() === v.toLowerCase() &&
+        (e.f || '').trim().toLowerCase() === f.toLowerCase() &&
+        Number(e.r || 0) === r
+      );
+
+      if(match){
+        const ans = confirm(
+          `🔄 "${k}" यांची आजची ही बोली आधीच नोंदवलेली आहे:\n` +
+          `• आधीची नोंद: ${match.c || 0} कॅ. | ${match.w || 0} Kg (भाव ₹${r})\n` +
+          `• नवीन नोंद: ${c} कॅ. | ${w} Kg\n\n` +
+          `👉 मागील बोलीत प्लस (एकत्र) करण्यासाठी OK दाबा.\n` +
+          `👉 चूकून डबल दाबले असल्यास Cancel दाबा.`
+        );
+        if(!ans) return; // चूकून डबल झाले असेल तर रद्द करा
+
+        // मागील बोलीत कॅरेट व वजन प्लस करा
+        match.c = (Number(match.c) || 0) + c;
+        match.w = Math.round(((Number(match.w) || 0) + w) * 100) / 100;
+
+        if(cInp) cInp.value = '';
+        if(wInp) wInp.value = '';
+        if(rInp) rInp.value = '';
+        if(typeof saveAll === 'function') saveAll();
+        if(typeof renderBoli === 'function') renderBoli();
+        alert(`✅ "${k}" यांची बोली मागील नोंदीत प्लस झाली! (नवीन एकूण: ${match.c} कॅ. | ${match.w} Kg)`);
+        return;
+      }
+    }
+
+    origAdd.apply(this, arguments);
+  };
+})();
+</script>
