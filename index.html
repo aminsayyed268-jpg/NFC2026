@@ -2060,4 +2060,24 @@ document.querySelectorAll('#tab-boli select').forEach(s=>{
 });
 </script>
 <style>@media print{*{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}}</style>
+<script>
+(function(){
+  const bad=['टॉगफल','माल','सितारफल','सियां'];
+  const fInp=document.querySelector('#tab-boli input[placeholder*="फळ"]');
+  if(!fInp)return;
+  let chipBox=null;
+  document.querySelectorAll('#tab-boli button, #tab-boli span').forEach(el=>{
+    const t=(el.innerText||'').trim();
+    if(bad.includes(t))el.style.display='none';
+    if(t==='ॲपल बोर')chipBox=el.parentElement;
+  });
+  if(chipBox&&!document.getElementById('btnKashmiriBer')){
+    const b=document.createElement('button');
+    b.type='button';b.id='btnKashmiriBer';b.innerText='काश्मिरी ॲपल बोर';
+    b.style.cssText='background:#ecfdf5;color:#065f46;border:1px solid #10b981;border-radius:14px;padding:4px 9px;font-size:11px;font-weight:700;margin:2px;cursor:pointer';
+    b.onclick=()=>{fInp.value='काश्मिरी ॲपल बोर';fInp.dispatchEvent(new Event('input'));};
+    chipBox.appendChild(b);
+  }
+})();
+</script>
 
