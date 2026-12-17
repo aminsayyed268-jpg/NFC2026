@@ -2405,3 +2405,27 @@ document.addEventListener('keydown', function(e){
   }
 })();
 </script>
+<script>
+(function(){
+  // १. '📅 आज' बटण तारीखच्या वरच्या ओळीत नीट बसवा जेणेकरून ते कापले जाणार नाही
+  const oldBtn=document.getElementById('btnTodayDate');
+  const dInp=document.querySelector('#tab-boli input[type="date"]');
+  if(oldBtn&&dInp){
+    const lbl=dInp.parentElement.querySelector('b, span, label');
+    if(lbl){
+      lbl.style.display='inline-flex';lbl.style.alignItems='center';lbl.style.gap='6px';
+      oldBtn.style.marginLeft='6px';oldBtn.style.padding='3px 8px';oldBtn.style.fontSize='10.5px';oldBtn.style.whiteSpace='nowrap';
+      lbl.appendChild(oldBtn);
+    }
+  }
+
+  // २. 'टॉगफल' बटन (कोणत्याही स्पेससह) कायमचे लपवा
+  const hideBad=()=>{
+    document.querySelectorAll('#tab-boli button, #tab-boli span').forEach(el=>{
+      if((el.innerText||'').includes('टॉगफल')||((el.innerText||'').trim()==='सिताफळ'))el.style.display='none';
+    });
+  };
+  hideBad();
+  setTimeout(hideBad,500);
+})();
+</script>
