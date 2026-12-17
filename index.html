@@ -2993,3 +2993,84 @@ document.addEventListener('keydown', function(e){
   setTimeout(runCompleteTranslator,400);
 })();
 </script>
+<script>
+(function(){
+  const kTab=document.getElementById('tab-kisan');
+  if(!kTab||document.getElementById('kisanFullHistoryCard'))return;
+
+  const kSel=kTab.querySelector('select');
+  if(!kSel)return;
+
+  kSel.parentElement.insertAdjacentHTML('afterend',`
+    <div id="kisanFullHistoryCard" style="background:#f0fdf4;border:1.5px solid #16a34a;border-radius:8px;padding:8px;margin:8px 0">
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button type="button" id="btnShowKisanDates" style="flex:1;background:#0b4f32;color:#fff;border:none;padding:7px 8px;border-radius:6px;font-size:11.5px;font-weight:800;cursor:pointer">📋 सर्व दिवसांचा तारीखवार हिशोब पहा</button>
+        <button type="button" id="btnAutoMergeKisanPatti" style="flex:1;background:#2563eb;color:#fff;border:none;padding:7px 8px;border-radius:6px;font-size:11.5px;font-weight:800;cursor:pointer">✨ सर्व दिवस एकत्र करून पट्टी बनवा</button>
+      </div>
+      <div id="kisanDateWiseBox" style="display:none;margin-top:8px;background:#fff;border:1px solid #bbf7d0;border-radius:6px;padding:6px;max-height:260px;overflow:auto"></div>
+    </div>
+  `);
+
+  const getKisanEntries=(kName)=>{
+    if(typeof entries==='undefined'||!Array.isArray(entries))return [];
+    return entries.filter(e=>(e.k||'').trim().toLowerCase()===kName.trim().toLowerCase())
+      .sort((a,b)=>(a.d||'').localeCompare(b.d||''));
+  };
+
+  document.getElementById('btnShowKisanDates').onclick=function(){
+    const kName=(kSel.value||'').trim();
+    const box=document.getElementById('kisanDateWiseBox');
+    if(!kName){alert('⚠️ आधी वरच्या यादीतून किसान निवडा (उदा. अकबर भाई)!');return;}
+    const list=getKisanEntries(kName);
+    if(!list.length){alert('⚠️ या किसानची कोणतीही बोली नोंद सापडली नाही!');return;}
+
+    let totC=0,totW=0,totAmt=0;
+    const rows=list.map((e,i)=>{
+      const c=Number(e.c)||0,w=Number(e.w)||0,r=Number(e.r)||0;
+      const qty=e.boxMode?c:w;
+      const amt=Math.round(qty*r);
+      totC+=c;totW+=w;totAmt+=amt;
+      return `<tr style="border-bottom:1px solid #e2e8f0"><td style="padding:4px;font-size:11px">${e.d||'-'}</td><td style="padding:4px;font-size:11px">${e.f||'-'}</td><td style="padding:4px;font-size:11px;text-align:center">${c}</td><td style="padding:4px;font-size:11px;text-align:center">${e.boxMode?'-':w}</td><td style="padding:4px;font-size:11px;text-align:right">₹${r}</td><td style="padding:4px;font-size:11px;text-align:right;font-weight:800">₹${amt.toLocaleString('en-IN')}</td></tr>`;
+    }).join('');
+
+    box.style.display='block';
+    box.innerHTML=`<div style="font-size:12px;font-weight:900;color:#0b4f32;margin-bottom:5px">📅 ${kName} — सर्व दिवसांचा सविस्तर तपशील (${list[0].d} ते ${list[list.length-1].d}):</div>
+      <table style="width:100%;border-collapse:collapse"><thead><tr style="background:#dcfce7;font-size:11px"><th style="padding:4px;text-align:left">तारीख</th><th style="padding:4px;text-align:left">माल</th><th style="padding:4px">कॅ.</th><th style="padding:4px">वजन</th><th style="padding:4px;text-align:right">भाव</th><th style="padding:4px;text-align:right">रक्कम</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr style="background:#f1f5f9;font-weight:900;font-size:11.5px"><td colspan="2" style="padding:5px">एकूण बेरीज</td><td style="padding:5px;text-align:center">${totC}</td><td style="padding:5px;text-align:center">${Math.round(totW*100)/100}</td><td></td><td style="padding:5px;text-align:right;color:#0b4f32">₹${totAmt.toLocaleString('en-IN')}</td></tr></tfoot></table>`;
+  };
+
+  document.getElementById('btnAutoMergeKisanPatti').onclick=function(){
+    const kName=(kSel.value||'').trim();
+    if(!kName){alert('⚠️ आधी वरच्या यादीतून किसान निवडा!');return;}
+    const list=getKisanEntries(kName);
+    if(!list.length){alert('⚠️ या किसानची कोणतीही बोली नोंद सापडली नाही!');return;}
+
+    const lastDate=list[list.length-1].d||new Date().toISOString().slice(0,10);
+    if(!confirm(`✨ "${kName}" यांच्या ता. ${list[0].d} ते ${lastDate} पर्यंतच्या सर्व ${list.length} बोल्या एकत्र (Auto-Merge) करून अंतिम पट्टी तयार करायची का?`))return;
+
+    // समान माल + समान भाव असलेल्या सर्व बोल्या एकत्र करा
+    const mergedMap={};
+    list.forEach(e=>{
+      const key=`${(e.f||'').trim()}|${Number(e.r)||0}|${e.boxMode?1:0}`;
+      if(!mergedMap[key]){
+        mergedMap[key]={...e,d:lastDate,c:0,w:0};
+      }
+      mergedMap[key].c+=(Number(e.c)||0);
+      mergedMap[key].w=Math.round((mergedMap[key].w+(Number(e.w)||0))*100)/100;
+    });
+
+    // जुन्या विखुरलेल्या बोल्या काढून एकत्र केलेली अंतिम यादी सेव्ह करा
+    for(let i=entries.length-1;i>=0;i--){
+      if((entries[i].k||'').trim().toLowerCase()===kName.toLowerCase())entries.splice(i,1);
+    }
+    Object.values(mergedMap).forEach(m=>entries.unshift(m));
+    if(typeof saveAll==='function')saveAll();
+    if(typeof renderBoli==='function')renderBoli();
+
+    // पट्टी जनरेट बटण आपोआप दाबा
+    const genBtn=[...kTab.querySelectorAll('button')].find(b=>(b.innerText||'').includes('पट्टी पहा')||(b.innerText||'').includes('View')||(b.innerText||'').includes('पट्टी देखें'));
+    if(genBtn)genBtn.click();
+    alert(`✅ "${kName}" यांची सर्व दिवसांची एकत्र (Auto-Merged) अंतिम पट्टी तयार झाली!`);
+  };
+})();
+</script>
