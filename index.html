@@ -2429,3 +2429,70 @@ document.addEventListener('keydown', function(e){
   setTimeout(hideBad,500);
 })();
 </script>
+<script>
+(function(){
+  // १. हेडरमधील पत्ता आणि बटणे सुटसुटीत करा जेणेकरून ओळ दाबली जाणार नाही
+  const hdP=document.querySelector('.hd p');
+  if(hdP)hdP.style.fontSize='10.5px';
+  const setBtn=document.querySelector('.hd button[onclick*="set"]');
+  if(setBtn)setBtn.style.whiteSpace='nowrap';
+
+  // २. '🚨 उधारी अलर्ट' ला थेट खतवणीतून खरी येणे बाकी वाचायला लावा (टॅब उघडताच आणि लोड होताच)
+  const syncAlertFromKhata=()=>{
+    const listEl=document.getElementById('outAlertList'),totEl=document.getElementById('outTotBadge');
+    if(!listEl)return;
+    const found=[];
+    document.querySelectorAll('#tab-rokad tr').forEach(tr=>{
+      const tds=tr.querySelectorAll('td');
+      if(tds.length>=2){
+        const nm=(tds[0].innerText||'').trim();
+        const amtTxt=(tr.innerText||'').match(/₹\s*([0-9,]+)/);
+        const amt=amtTxt?Number(amtTxt[1].replace(/,/g,'')):0;
+        if(nm&&amt>0&&!/कॅश|cash|एकूण|दुकान|बँक|PhonePe|किसान/i.test(nm)&&!found.some(x=>x[0]===nm)){
+          found.push([nm,amt]);
+        }
+      }
+    });
+    if(!found.length)return;
+    found.sort((a,b)=>b[1]-a[1]);
+    const grand=found.reduce((s,x)=>s+x[1],0);
+    if(totEl)totEl.innerText='एकूण: ₹'+grand.toLocaleString('en-IN');
+    listEl.innerHTML=found.map(([nm,b])=>{
+      const isHigh=b>=10000;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-bottom:5px;background:${isHigh?'#fee2e2':'#fff'};border-left:4px solid ${isHigh?'#dc2626':'#f59e0b'};border-radius:6px"><div><span style="font-weight:900;color:#0f172a;font-size:13px">${isHigh?'🔴':'🟠'} ${nm}</span><div style="font-size:12px;font-weight:800;color:${isHigh?'#b91c1c':'#b45309'}">बाकी: ₹${b.toLocaleString('en-IN')}</div></div><button type="button" onclick="window.open('https://'+'wa.me/?text='+encodeURIComponent('🙏 नमस्कार *${nm}*,\n\nआपल्याकडे आजपर्यंतची निव्वळ येणे बाकी *₹${b.toLocaleString('en-IN')}* शिल्लक आहे.\n\nकृपया लवकरात लवकर रक्कम जमा करून सहकार्य करावे. धन्यवाद!'),'_blank')" style="background:#16a34a;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:11.5px;font-weight:800;cursor:pointer">🔔 रिमाइंडर</button></div>`;
+    }).join('');
+  };
+
+  // ३. '४. रोकड / खाते' मधील सर्व बॉक्स हिंदी व English मध्ये भाषांतरित करा
+  const extraDict={
+    '🚨 उधारी अलर्ट (मोठी येणे बाकी हायलाईट)':{hi:'🚨 उधारी अलर्ट (बड़ी बकाया राशि)',en:'🚨 Outstanding Payment Alert'},
+    '🖨️ वसूली यादी प्रिंट / PDF':{hi:'🖨️ वसूली सूची प्रिंट / PDF',en:'🖨️ Print / PDF Collection List'},
+    '💬 वसूली यादी WhatsApp':{hi:'💬 वसूली सूची WhatsApp',en:'💬 Share Collection List'},
+    '📒 सर्व खाते खतवणी उघडा / बंद करा':{hi:'📒 सभी खाते खतौनी खोलें / बंद करें',en:'📒 Open / Close All Ledgers'},
+    '📦 कॅरेट / बारदाना खाते (येणे / देणे)':{hi:'📦 कैरेट / बारदाना खाते (लेना / देना)',en:'📦 Crate / Packaging Ledger'},
+    '🏦 खाती व 🏠 घरचे सदस्य':{hi:'🏦 खाते और 🏠 घर के सदस्य',en:'🏦 Accounts & Family Members'},
+    '💰 नवीन व्यवहार नोंद':{hi:'💰 नया लेन-देन दर्ज करें',en:'💰 Record New Transaction'},
+    '+ खाते जोडा':{hi:'+ खाता जोड़ें',en:'+ Add Account'},
+    '+ सदस्य जोडा':{hi:'+ सदस्य जोड़ें',en:'+ Add Member'}
+  };
+
+  const applyExtraLang=()=>{
+    const lang=localStorage.getItem('msp_lang')||localStorage.getItem('demo_lang')||'mr';
+    document.querySelectorAll('#tab-rokad button, #tab-rokad div, #tab-rokad b, #tab-rokad span').forEach(el=>{
+      if(el.children.length>0)return;
+      const cur=(el.innerText||'').trim();
+      if(!el.dataset.origMr && extraDict[cur])el.dataset.origMr=cur;
+      const base=el.dataset.origMr;
+      if(base && extraDict[base])el.innerText=lang==='mr'?base:(extraDict[base][lang]||base);
+    });
+  };
+
+  document.querySelectorAll('#langBarBox button').forEach(b=>b.addEventListener('click',()=>setTimeout(applyExtraLang,80)));
+  document.querySelectorAll('button').forEach(b=>{
+    if((b.innerText||'').includes('रोकड')||(b.innerText||'').includes('रोकड़')||(b.innerText||'').includes('Ledger')){
+      b.addEventListener('click',()=>setTimeout(()=>{syncAlertFromKhata();applyExtraLang();},250));
+    }
+  });
+  setTimeout(()=>{syncAlertFromKhata();applyExtraLang();},600);
+})();
+</script>
