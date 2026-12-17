@@ -3074,3 +3074,18 @@ document.addEventListener('keydown', function(e){
   };
 })();
 </script>
+<script>
+(function(){
+  // १. पेज अडकवणारा जुना अनुवाद लूप तात्काळ थांबवा
+  if(window._stopAllObservers)return;
+  window._stopAllObservers=true;
+  const origObs=window.MutationObserver;
+  window.MutationObserver=function(cb){
+    let timer=null;
+    return new origObs((muts,obs)=>{
+      if(timer)return;
+      timer=setTimeout(()=>{timer=null;try{cb(muts,obs);}catch(e){}},400);
+    });
+  };
+})();
+</script>
