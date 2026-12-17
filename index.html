@@ -2602,3 +2602,25 @@ document.addEventListener('keydown', function(e){
   setTimeout(verifyPattiMath, 200);
 })();
 </script>
+<style>
+@media print {
+  @page { size: A5 portrait; margin: 4mm !important; }
+  body > * { display: block !important; }
+  body * { visibility: hidden !important; }
+  #printArea, #printArea * { visibility: visible !important; }
+  #printArea {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 4mm !important;
+    background: #fff !important;
+    z-index: 999999 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+</style>
