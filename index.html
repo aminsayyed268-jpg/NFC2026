@@ -2989,7 +2989,7 @@ document.addEventListener('keydown', function(e){
   document.querySelectorAll('#langBarBox button').forEach(b=>{
     b.addEventListener('click',()=>setTimeout(runCompleteTranslator,80));
   });
-  new MutationObserver(()=>runCompleteTranslator()).observe(document.body,{childList:true,subtree:true});
+  //new MutationObserver(()=>runCompleteTranslator()).observe(document.body,{childList:true,subtree:true});
   setTimeout(runCompleteTranslator,400);
 })();
 </script>
