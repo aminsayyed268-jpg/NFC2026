@@ -2307,3 +2307,42 @@ document.addEventListener('keydown', function(e){
   };
 })();
 </script>
+<script>
+(function(){
+  // १. तारीख बॉक्सच्या वरती / बाजूला '📅 आज' बटण आणि Back Date लॉक लावा
+  const dInp=document.querySelector('#tab-boli input[type="date"]');
+  let lockedDate='';
+  if(dInp&&!document.getElementById('btnTodayDate')){
+    const tBtn=document.createElement('button');
+    tBtn.type='button';tBtn.id='btnTodayDate';tBtn.innerText='📅 आज';
+    tBtn.style.cssText='background:#0b4f32;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:800;margin-left:5px;cursor:pointer';
+    dInp.parentElement.appendChild(tBtn);
+    dInp.addEventListener('change',()=>{lockedDate=dInp.value;});
+    tBtn.onclick=()=>{dInp.value=new Date().toISOString().slice(0,10);lockedDate='';dInp.dispatchEvent(new Event('change'));};
+  }
+  const origAdd=window.addBoli;
+  if(typeof origAdd==='function'&&!window._dateLockSet){
+    window._dateLockSet=true;
+    window.addBoli=function(){
+      const keep=lockedDate||(dInp?dInp.value:'');
+      origAdd.apply(this,arguments);
+      if(keep&&dInp)dInp.value=keep;
+    };
+  }
+
+  // २. हेडरमधील भाषा बटणे लहान करा जेणेकरून नाव पूर्ण दिसेल
+  const lb=document.getElementById('langBarBox');
+  if(lb){
+    lb.style.gap='2px';
+    lb.querySelectorAll('button').forEach(b=>{b.style.padding='3px 5px';b.style.fontSize='9.5px';});
+  }
+  const h1=document.querySelector('.hd h1');
+  if(h1)h1.style.fontSize='14px';
+
+  // ३. चुकीची फळे ('टॉगफल' आणि 'सिताफळ') कायमची लपवा
+  document.querySelectorAll('#tab-boli button, #tab-boli span').forEach(el=>{
+    const t=(el.innerText||'').trim();
+    if(t==='टॉगफल'||t==='सिताफळ')el.style.display='none';
+  });
+})();
+</script>
