@@ -2496,3 +2496,32 @@ document.addEventListener('keydown', function(e){
   setTimeout(()=>{syncAlertFromKhata();applyExtraLang();},600);
 })();
 </script>
+<style>
+@media print {
+  @page { size: A5 portrait; margin: 3mm !important; }
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body > *:not(#printArea) {
+    display: none !important;
+  }
+  #printArea {
+    display: block !important;
+    position: static !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    page-break-before: avoid !important;
+    page-break-after: avoid !important;
+  }
+}
+</style>
