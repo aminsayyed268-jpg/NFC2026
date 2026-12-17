@@ -2346,3 +2346,22 @@ document.addEventListener('keydown', function(e){
   });
 })();
 </script>
+<script>
+(function(){
+  const fInp=document.querySelector('#tab-boli input[placeholder*="फळ"]');
+  if(!fInp)return;
+  let chipBox=null;
+  document.querySelectorAll('#tab-boli button, #tab-boli span').forEach(el=>{
+    if((el.innerText||'').trim()==='सीताफळ')chipBox=el.parentElement;
+  });
+  if(chipBox&&!document.getElementById('btnGoldenSitafal')){
+    ['गोल्डन सीताफळ','देशी सीताफळ'].forEach((nm,i)=>{
+      const b=document.createElement('button');
+      b.type='button';if(i===0)b.id='btnGoldenSitafal';b.innerText=nm;
+      b.style.cssText='background:#fefce8;color:#854d0e;border:1px solid #eab308;border-radius:14px;padding:4px 9px;font-size:11px;font-weight:700;margin:2px;cursor:pointer';
+      b.onclick=()=>{fInp.value=nm;fInp.dispatchEvent(new Event('input'));};
+      chipBox.appendChild(b);
+    });
+  }
+})();
+</script>
