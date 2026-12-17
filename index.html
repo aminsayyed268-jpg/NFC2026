@@ -2365,3 +2365,10 @@ document.addEventListener('keydown', function(e){
   }
 })();
 </script>
+<style>
+@media print {
+  @page { size: A5 portrait; margin: 4mm; }
+  html, body { height: auto !important; margin: 0 !important; padding: 0 !important; }
+  #printArea { width: 100% !important; max-width: 100% !important; page-break-after: avoid !important; break-inside: avoid !important; }
+}
+</style>
