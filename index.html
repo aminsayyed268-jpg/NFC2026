@@ -2840,3 +2840,156 @@ document.addEventListener('keydown', function(e){
   }
 });
 </script>
+<script>
+(function(){
+  const exactMap={
+    '१. बोली / स्कॅन':{hi:'१. बोली / स्कैन',en:'1. Auction / Scan'},
+    '२. व्यापारी पट्टी':{hi:'२. व्यापारी बिल',en:'2. Buyer Bill'},
+    '३. किसान पट्टी':{hi:'३. किसान पट्टी',en:'3. Farmer Patti'},
+    '४. रोकड / खाते':{hi:'४. रोकड़ / खाते',en:'4. Cash / Ledger'},
+    '५. हजेरी / स्टाफ':{hi:'५. हाजिरी / स्टाफ',en:'5. Staff Attendance'},
+    '६. बॅकअप / डेटा':{hi:'६. बैकअप / डेटा',en:'6. Backup / Data'},
+    'सेटिंग':{hi:'सेटिंग',en:'Settings'},
+    'कायमचे किसान व व्यापारी यादी':{hi:'स्थायी किसान व व्यापारी सूची',en:'Permanent Farmer & Buyer List'},
+    'उघडा / बंद':{hi:'खोलें / बंद करें',en:'Open / Close'},
+    'AI डायरी फोटो स्कॅन':{hi:'AI डायरी फोटो स्कैन',en:'AI Diary Photo Scan'},
+    'फोटो निवडा':{hi:'फोटो चुनें',en:'Select Photo'},
+    'तारीख:':{hi:'तारीख:',en:'Date:'},
+    'आज':{hi:'आज',en:'Today'},
+    'वजन भाव':{hi:'वजन भाव',en:'By Weight'},
+    'कॅरेट/बॉक्स भाव':{hi:'कैरेट/बॉक्स भाव',en:'By Crate/Box'},
+    'नवीन किसान निवडा':{hi:'नया किसान चुनें',en:'Select New Farmer'},
+    'नवीन बोली नोंद':{hi:'नई बोली एंट्री',en:'New Auction Entry'},
+    '+ बोली जोडा':{hi:'+ बोली जोड़ें',en:'+ Add Entry'},
+    'सर्व बोली':{hi:'सभी बोली',en:'All Entries'},
+    'सर्व निवडा':{hi:'सभी चुनें',en:'Select All'},
+    'निवडलेल्या बोल्या डिलीट करा':{hi:'चुनी गई बोलियाँ डिलीट करें',en:'Delete Selected'},
+    'आजची बोली यादी':{hi:'आज की बोली सूची',en:"Today's Entry List"},
+    'पुढील किसान / बोली (स्क्रीन साफ)':{hi:'अगला किसान / बोली (स्क्रीन साफ)',en:'Next Farmer / Entry (Clear)'},
+    'सर्व नोंदी दाखवा':{hi:'सभी एंट्री दिखाएं',en:'Show All Entries'},
+    'किसाननुसार एकत्र यादी':{hi:'किसान अनुसार कुल सूची',en:'Farmer-wise Summary'},
+    'कोणतीही नोंद नाही':{hi:'कोई एंट्री नहीं है',en:'No entries found'},
+    'किसान / व्यापारी':{hi:'किसान / व्यापारी',en:'Farmer / Buyer'},
+    'कॅरेट':{hi:'कैरेट',en:'Crates'},
+    'वजन':{hi:'वजन',en:'Weight'},
+    'भाव':{hi:'भाव',en:'Rate'},
+    'रक्कम':{hi:'रकम',en:'Amount'},
+    'कृती':{hi:'कार्य',en:'Action'},
+    'व्यापारी पट्टी (वॉटरमार्क बिल)':{hi:'व्यापारी बिल (वॉटरमार्क बिल)',en:'Buyer Bill (Watermark Invoice)'},
+    'किसान पट्टी (वॉटरमार्क बिल)':{hi:'किसान पट्टी (वॉटरमार्क पट्टी)',en:'Farmer Patti (Watermark Receipt)'},
+    '-- व्यापारी निवडा --':{hi:'-- व्यापारी चुनें --',en:'-- Select Buyer --'},
+    '-- किसान निवडा --':{hi:'-- किसान चुनें --',en:'-- Select Farmer --'},
+    'सेवा शुल्क (%)':{hi:'सेवा शुल्क (%)',en:'Service Charge (%)'},
+    'मागील बाकी (₹)':{hi:'पिछली बकाया (₹)',en:'Previous Balance (₹)'},
+    'आज जमा (₹)':{hi:'आज जमा (₹)',en:'Paid Today (₹)'},
+    'पट्टी पहा / तयार करा':{hi:'पट्टी देखें / बनाएं',en:'View / Generate Bill'},
+    'प्रिंट':{hi:'प्रिंट',en:'Print'},
+    'WhatsApp पाठवा':{hi:'WhatsApp भेजें',en:'Send WhatsApp'},
+    'उधारी अलर्ट (मोठी येणे बाकी हायलाईट)':{hi:'उधारी अलर्ट (बड़ी बकाया राशि)',en:'Outstanding Payment Alert'},
+    'सध्या कोणत्याही व्यापारीकडे मोठी उधारी बाकी नाही!':{hi:'अभी किसी भी व्यापारी पर बड़ी उधारी बाकी नहीं है!',en:'No major pending dues right now!'},
+    'वसूली यादी प्रिंट / PDF':{hi:'वसूली सूची प्रिंट / PDF',en:'Print / PDF Collection List'},
+    'वसूली यादी WhatsApp':{hi:'वसूली सूची WhatsApp',en:'Share Collection List'},
+    'सर्व खाते खतवणी उघडा / बंद करा':{hi:'सभी खाते खतौनी खोलें / बंद करें',en:'Open / Close All Ledgers'},
+    'कॅरेट / बारदाना खाते (येणे / देणे)':{hi:'कैरेट / बारदाना खाते (लेना / देना)',en:'Crate / Packaging Ledger'},
+    'खाती व घरचे सदस्य':{hi:'खाते और घर के सदस्य',en:'Accounts & Family Members'},
+    'नवीन व्यवहार नोंद':{hi:'नया लेन-देन दर्ज करें',en:'Record New Transaction'},
+    '+ खाते जोडा':{hi:'+ खाता जोड़ें',en:'+ Add Account'},
+    '+ सदस्य जोडा':{hi:'+ सदस्य जोड़ें',en:'+ Add Member'},
+    'कायमचे मजूर / लेबर जोडा':{hi:'स्थायी मजदूर / लेबर जोड़ें',en:'Add Permanent Staff / Labour'},
+    '+ यादीत जोडा':{hi:'+ सूची में जोड़ें',en:'+ Add to List'},
+    'लेबर हजेरी व उचल खाते':{hi:'लेबर हाजिरी व एडवांस खाता',en:'Staff Attendance & Advance'},
+    'लेबर नाव व एकूण उचल':{hi:'लेबर नाम व कुल एडवांस',en:'Staff Name & Total Advance'},
+    'हजेरी':{hi:'हाजिरी',en:'Attendance'},
+    'आज उचल':{hi:'आज एडवांस',en:'Today Advance'},
+    'काढा':{hi:'हटाएं',en:'Remove'},
+    'ऑटो Google Cloud सुरक्षा (Chrome झंझट मुक्त)':{hi:'ऑटो Google Cloud बैकअप सुरक्षा',en:'Auto Google Cloud Backup'},
+    'लिंक सेव्ह करा':{hi:'लिंक सेव करें',en:'Save Link'},
+    'आत्ताच सिंक करा':{hi:'अभी सिंक करें',en:'Sync Now'},
+    'नवीन फोनवर Cloud मधून डेटा परत आणा':{hi:'नए फोन पर Cloud से डेटा वापस लाएं',en:'Restore Data from Cloud'},
+    'संपूर्ण डेटा बॅकअप व रिस्टोर':{hi:'संपूर्ण डेटा बैकअप व रिस्टोर',en:'Full Data Backup & Restore'},
+    'पूर्ण डेटा डाउनलोड करा (Backup)':{hi:'पूरा डेटा डाउनलोड करें (Backup)',en:'Download Full Backup'},
+    'जुनी बॅकअप फाईल निवडा (Restore)':{hi:'पुरानी बैकअप फाइल चुनें (Restore)',en:'Select Backup File (Restore)'},
+    'सर्व डेटा रीसेट करा (PIN लॉक)':{hi:'सभी डेटा रीसेट करें (PIN लॉक)',en:'Reset All Data (PIN Lock)'},
+    'WhatsApp वर आजचा बॅकअप पाठवा':{hi:'WhatsApp पर आज का बैकअप भेजें',en:'Send Backup on WhatsApp'}
+  };
+
+  const phMap={
+    'किसान नाव':{hi:'किसान का नाम',en:'Farmer Name'},
+    'व्यापारी नाव (उदा. कॅश)':{hi:'व्यापारी का नाम (उदा. कैश)',en:'Buyer Name (e.g. Cash)'},
+    'फळ / माल (उदा. डाळिंब)':{hi:'फल / माल (उदा. अनार)',en:'Fruit / Item (e.g. Pomegranate)'},
+    'कॅरेट':{hi:'कैरेट',en:'Crates'},
+    'वजन (Kg)':{hi:'वजन (Kg)',en:'Weight (Kg)'},
+    'भाव (₹)':{hi:'भाव (₹)',en:'Rate (₹)'},
+    'किसान, व्यापारी किंवा फळ शोधा...':{hi:'किसान, व्यापारी या फल खोजें...',en:'Search farmer, buyer or fruit...'},
+    'किसान किंवा व्यापारी नाव शोधा...':{hi:'किसान या व्यापारी का नाम खोजें...',en:'Search farmer or buyer name...'},
+    'लेबरचे नाव':{hi:'लेबर का नाम',en:'Staff / Labour Name'},
+    'उदा. SBI बँक':{hi:'उदा. SBI बैंक',en:'e.g. SBI Bank'},
+    'सदस्याचे नाव':{hi:'सदस्य का नाम',en:'Member Name'},
+    'Google Cloud Web App लिंक येथे पेस्ट करा...':{hi:'Google Cloud Web App लिंक यहाँ पेस्ट करें...',en:'Paste Google Cloud Web App link here...'}
+  };
+
+  const wordPairs=[
+    ['एकूण कॅरेट:','कुल कैरेट:','Total Crates:'],
+    ['वजन:','वजन:','Weight:'],
+    ['रक्कम:','रकम:','Amount:'],
+    ['आजची उचल:','आज का एडवांस:','Today Advance:'],
+    ['एकूण लेबर उचल:','कुल लेबर एडवांस:','Total Staff Advance:'],
+    ['एकूण उचल:','कुल एडवांस:','Total Advance:'],
+    ['हजेरी:','हाजिरी:','Attendance:'],
+    ['दिन','दिन','Days'],
+    ['स्टेटस:','स्टेटस:','Status:'],
+    ['लिंक सेट केलेली नाही','लिंक सेट नहीं है','Link not set'],
+    ['दुकान गल्ला (Cash):','दुकान गल्ला (Cash):','Shop Cash Box:'],
+    ['कंपनी बँक:','कंपनी बैंक:','Company Bank:'],
+    ['व्यापारी व्यवहार','व्यापारी लेन-देन','Buyer Transaction'],
+    ['किसान पेमेंट','किसान भुगतान','Farmer Payment'],
+    ['जमा (आले)','जमा (आया)','Credit (Received)'],
+    ['नावे (दिले)','नामे (दिया)','Debit (Paid)'],
+    ['प्रति कॅरेट (× Cr)','प्रति कैरेट (× Cr)','Per Crate (× Cr)'],
+    ['एकूण:','कुल:','Total:']
+  ];
+
+  const translateText=(orig,lang)=>{
+    if(lang==='mr')return orig;
+    let out=orig;
+    for(const [mr,hi,en] of Object.entries(exactMap).map(([k,v])=>[k,v.hi,v.en])){
+      if(out.includes(mr))out=out.replace(mr,lang==='hi'?hi:en);
+    }
+    for(const [mr,hi,en] of wordPairs){
+      if(out.includes(mr))out=out.split(mr).join(lang==='hi'?hi:en);
+    }
+    return out;
+  };
+
+  const runCompleteTranslator=()=>{
+    const lang=localStorage.getItem('msp_lang')||localStorage.getItem('demo_lang')||'mr';
+    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false);
+    let node;
+    while(node=walker.nextNode()){
+      const p=node.parentElement;
+      if(!p||['SCRIPT','STYLE','OPTION'].includes(p.tagName)||p.closest('#langBarBox')||p.closest('#printArea'))continue;
+      const val=node.nodeValue;
+      if(!val||!val.trim())continue;
+      if(!node._origMr)node._origMr=val;
+      const next=translateText(node._origMr,lang);
+      if(node.nodeValue!==next)node.nodeValue=next;
+    }
+    document.querySelectorAll('option').forEach(opt=>{
+      if(!opt.dataset.origMr)opt.dataset.origMr=opt.innerText;
+      opt.innerText=translateText(opt.dataset.origMr,lang);
+    });
+    document.querySelectorAll('input[placeholder]').forEach(inp=>{
+      const cur=inp.getAttribute('placeholder')||'';
+      if(!inp.dataset.origMr && phMap[cur])inp.dataset.origMr=cur;
+      const base=inp.dataset.origMr;
+      if(base && phMap[base])inp.setAttribute('placeholder',lang==='mr'?base:(phMap[base][lang]||base));
+    });
+  };
+
+  document.querySelectorAll('#langBarBox button').forEach(b=>{
+    b.addEventListener('click',()=>setTimeout(runCompleteTranslator,80));
+  });
+  new MutationObserver(()=>runCompleteTranslator()).observe(document.body,{childList:true,subtree:true});
+  setTimeout(runCompleteTranslator,400);
+})();
+</script>
