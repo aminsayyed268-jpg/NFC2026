@@ -2561,3 +2561,44 @@ document.addEventListener('keydown', function(e){
   setTimeout(runFullLang,650);
 })();
 </script>
+<script>
+(function(){
+  const cleanNum = s => parseFloat(String(s||'').replace(/[^\d.]/g,'')) || 0;
+
+  const verifyPattiMath = () => {
+    const pArea = document.getElementById('printArea');
+    if(!pArea || !/किसान\s*पट्टी|Kisan\s*Patti/i.test(pArea.innerText||'')) return;
+    const tbl = pArea.querySelector('table');
+    if(!tbl) return;
+
+    let rowSum = 0;
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      const tds = tr.querySelectorAll('td');
+      if(tds.length >= 5) rowSum += cleanNum(tds[4].innerText);
+    });
+    if(rowSum <= 0) return;
+
+    let pct = Number(localStorage.getItem('nfc_comm') || 10);
+    if(pct <= 0 || pct > 50) pct = 10;
+    const exactComm = Math.round(rowSum * (pct / 100));
+
+    let hamali = 0, grossCell = null, commCell = null, netCell = null;
+    tbl.querySelectorAll('tfoot tr, tbody tr').forEach(tr => {
+      const txt = (tr.innerText || '').trim();
+      const lastTd = tr.querySelectorAll('td')[tr.querySelectorAll('td').length - 1];
+      if(!lastTd) return;
+      if(/एकूण\s*विक्री|Total\s*Sale/i.test(txt)) grossCell = lastTd;
+      else if(/हमाली/i.test(txt)) hamali = cleanNum(lastTd.innerText);
+      else if(/सेवा\s*शुल्क|कमिशन/i.test(txt)) commCell = lastTd;
+      else if(/निव्वळ\s*देय|Net\s*Payable/i.test(txt)) netCell = lastTd;
+    });
+
+    if(grossCell) grossCell.innerText = '₹' + Math.round(rowSum).toLocaleString('en-IN');
+    if(commCell) commCell.innerText = '₹' + exactComm.toLocaleString('en-IN');
+    if(netCell) netCell.innerText = '₹ ' + Math.max(0, Math.round(rowSum) - exactComm - Math.round(hamali)).toLocaleString('en-IN');
+  };
+
+  new MutationObserver(() => verifyPattiMath()).observe(document.body, { childList: true, subtree: true });
+  setTimeout(verifyPattiMath, 200);
+})();
+</script>
