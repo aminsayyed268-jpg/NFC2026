@@ -2737,3 +2737,106 @@ document.addEventListener('keydown', function(e){
   }, true);
 })();
 </script>
+<script>
+(function(){
+  const bTab=document.getElementById('tab-boli');
+  if(!bTab||window._multiDelAnd5DayMerge)return;
+  window._multiDelAnd5DayMerge=true;
+
+  // १. अनेक बोल्या एकाच वेळी निवडून डिलीट करण्याचे बटण (Select & Delete)
+  const fBox=document.getElementById('boliFilterBox');
+  if(fBox&&!document.getElementById('btnBulkDelBoli')){
+    fBox.insertAdjacentHTML('beforeend','<div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="btnSelAllBoli" style="flex:1;background:#334155;color:#fff;border:none;padding:6px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer">☑️ सर्व निवडा</button><button type="button" id="btnBulkDelBoli" style="flex:1.4;background:#dc2626;color:#fff;border:none;padding:6px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer">🗑️ निवडलेल्या बोल्या डिलीट करा</button></div>');
+
+    const attachChecks=()=>{
+      const cards=bTab.querySelectorAll('.cd'),listCard=cards[cards.length-1];
+      if(!listCard)return;
+      listCard.querySelectorAll('tr, .boli-item, div[style*="border-bottom"]').forEach((row,i)=>{
+        if(row.closest('#boliFilterBox')||row.querySelector('th')||row.querySelector('.b-chk'))return;
+        if(!(row.innerText||'').includes('₹'))return;
+        const chk=document.createElement('input');
+        chk.type='checkbox';chk.className='b-chk';
+        chk.style.cssText='width:16px;height:16px;margin-right:6px;accent-color:#dc2626;vertical-align:middle;cursor:pointer';
+        row.prepend(chk);
+      });
+    };
+    setInterval(attachChecks,700);
+
+    document.getElementById('btnSelAllBoli').onclick=()=>{
+      const chks=[...bTab.querySelectorAll('.b-chk')].filter(c=>c.offsetParent!==null);
+      const allOn=chks.length&&chks.every(c=>c.checked);
+      chks.forEach(c=>c.checked=!allOn);
+    };
+
+    document.getElementById('btnBulkDelBoli').onclick=()=>{
+      const rows=[...bTab.querySelectorAll('.b-chk:checked')].map(c=>c.parentElement);
+      if(!rows.length){alert('⚠️ आधी डिलीट करायच्या बोल्यांसमोर टिक (☑️) करा!');return;}
+      if(!confirm(`⚠️ निवडलेल्या ${rows.length} बोल्या कायमच्या डिलीट करायच्या का?`))return;
+      if(typeof entries!=='undefined'&&Array.isArray(entries)){
+        rows.forEach(r=>{
+          const txt=(r.innerText||'').replace(/\s+/g,' ');
+          const idx=entries.findIndex(e=>e.k&&txt.includes(e.k)&&txt.includes(String(e.r||''))&&txt.includes(String(e.c||'')));
+          if(idx>-1)entries.splice(idx,1);
+        });
+        if(typeof saveAll==='function')saveAll();
+        if(typeof renderBoli==='function')renderBoli();
+        alert(`✅ ${rows.length} बोल्या एकाच वेळी डिलीट झाल्या!`);
+      }
+    };
+  }
+
+  // २. मोसंबीसारख्या ५-७ दिवस विकल्या जाणाऱ्या मालासाठी (मागील ७ दिवसांतील समान किसान+फळ+भाव Auto-Merge)
+  const prevAdd=window.addBoli;
+  if(typeof prevAdd==='function'){
+    window.addBoli=function(){
+      const dInp=bTab.querySelector('input[type="date"]');
+      const kInp=bTab.querySelector('input[placeholder*="किसान"]');
+      const vInp=bTab.querySelector('input[placeholder*="व्यापारी"]');
+      const fInp=bTab.querySelector('input[placeholder*="फळ"]');
+      const cInp=bTab.querySelector('input[placeholder*="कॅरेट"]');
+      const wInp=bTab.querySelector('input[placeholder*="वजन"]');
+      const rInp=bTab.querySelector('input[placeholder*="भाव"]');
+      const dt=dInp?dInp.value:new Date().toISOString().slice(0,10);
+      const k=(kInp?kInp.value:'').trim(),v=(vInp?vInp.value:'').trim(),f=(fInp?fInp.value:'').trim();
+      const c=Number(cInp?cInp.value:0)||0,w=Number(wInp?wInp.value:0)||0,r=Number(rInp?rInp.value:0)||0;
+
+      if(typeof entries!=='undefined'&&k&&r>0){
+        const curMs=new Date(dt).getTime();
+        const match=entries.find(e=>{
+          const diffDays=Math.abs(curMs-new Date(e.d||dt).getTime())/86400000;
+          return diffDays<=7 &&
+            (e.k||'').trim().toLowerCase()===k.toLowerCase() &&
+            (e.v||'').trim().toLowerCase()===v.toLowerCase() &&
+            (e.f||'').trim().toLowerCase()===f.toLowerCase() &&
+            Number(e.r||0)===r;
+        });
+        if(match&&match.d!==dt){
+          const ans=confirm(`🍊 "${k}" यांचा "${f}" माल (भाव ₹${r}) ता. ${match.d} रोजी आधीपासून आहे (${match.c||0} कॅ. | ${match.w||0} Kg).\n\n👉 त्याच जुन्या नोंदीत प्लस (एकत्र) करण्यासाठी OK दाबा.\n👉 आजची वेगळी नवीन ओळ ठेवण्यासाठी Cancel दाबा.`);
+          if(ans){
+            match.c=(Number(match.c)||0)+c;
+            match.w=Math.round(((Number(match.w)||0)+w)*100)/100;
+            if(cInp)cInp.value='';if(wInp)wInp.value='';if(rInp)rInp.value='';
+            if(typeof saveAll==='function')saveAll();
+            if(typeof renderBoli==='function')renderBoli();
+            alert(`✅ "${k}" यांची बोली ता. ${match.d} च्या नोंदीत प्लस झाली!`);
+            return;
+          }
+        }
+      }
+      prevAdd.apply(this,arguments);
+    };
+  }
+})();
+</script>
+<script>
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Enter') return;
+  const el = document.activeElement;
+  if(el && el.tagName === 'INPUT' && (el.type === 'password' || (el.placeholder||'').toLowerCase().includes('pin') || (el.id||'').toLowerCase().includes('pin'))){
+    e.preventDefault();
+    const box = el.closest('div, form') || document;
+    const btn = box.querySelector('button');
+    if(btn) btn.click();
+  }
+});
+</script>
