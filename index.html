@@ -2525,3 +2525,39 @@ document.addEventListener('keydown', function(e){
   }
 }
 </style>
+<script>
+(function(){
+  const dFull={
+    '⚙ उघडा / बंद':{hi:'⚙ खोलें / बंद करें',en:'⚙ Open / Close'},
+    'उघडा / बंद':{hi:'खोलें / बंद करें',en:'Open / Close'},
+    '✅ सध्या कोणत्याही व्यापारीकडे मोठी उधारी बाकी नाही!':{hi:'✅ अभी किसी भी व्यापारी पर बड़ी उधारी बाकी नहीं है!',en:'✅ No major pending dues right now!'},
+    'एकूण: ₹0':{hi:'कुल: ₹0',en:'Total: ₹0'},
+    '१. बँक / कॅश खाती:':{hi:'१. बैंक / कैश खाते:',en:'1. Bank / Cash Accounts:'},
+    '२. घरचे सदस्य:':{hi:'२. घर के सदस्य:',en:'2. Family Members:'},
+    'उदा. SBI बँक':{hi:'उदा. SBI बैंक',en:'e.g. SBI Bank'},
+    'सदस्याचे नाव':{hi:'सदस्य का नाम',en:'Member Name'},
+    'व्यापारी व्यवहार':{hi:'व्यापारी लेन-देन',en:'Buyer Transaction'},
+    'किसान पेमेंट':{hi:'किसान भुगतान',en:'Farmer Payment'},
+    'जमा (आले)':{hi:'जमा (आया)',en:'Credit (Received)'},
+    'नावे (दिले)':{hi:'नामे (दिया)',en:'Debit (Paid)'}
+  };
+  const runFullLang=()=>{
+    const lang=localStorage.getItem('msp_lang')||localStorage.getItem('demo_lang')||'mr';
+    document.querySelectorAll('#tab-rokad button, #tab-rokad div, #tab-rokad b, #tab-rokad span, #tab-rokad option').forEach(el=>{
+      if(el.children.length>0)return;
+      const cur=(el.innerText||'').trim();
+      if(!el.dataset.origMr && dFull[cur])el.dataset.origMr=cur;
+      const base=el.dataset.origMr;
+      if(base && dFull[base])el.innerText=lang==='mr'?base:(dFull[base][lang]||base);
+    });
+    document.querySelectorAll('#tab-rokad input[placeholder]').forEach(inp=>{
+      const cur=inp.getAttribute('placeholder')||'';
+      if(!inp.dataset.origMr && dFull[cur])inp.dataset.origMr=cur;
+      const base=inp.dataset.origMr;
+      if(base && dFull[base])inp.setAttribute('placeholder',lang==='mr'?base:(dFull[base][lang]||base));
+    });
+  };
+  document.querySelectorAll('#langBarBox button').forEach(b=>b.addEventListener('click',()=>setTimeout(runFullLang,90)));
+  setTimeout(runFullLang,650);
+})();
+</script>
