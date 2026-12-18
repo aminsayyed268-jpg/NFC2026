@@ -3122,3 +3122,53 @@ document.addEventListener('keydown', function(e){
   modal.onclick=(e)=>{if(e.target===modal)modal.style.display='none';};
 })();
 </script>
+<style>
+@media (min-width: 768px) {
+  body { background: #e2e8f0 !important; max-width: 680px !important; margin: 0 auto !important; box-shadow: 0 0 25px rgba(0,0,0,0.12) !important; min-height: 100vh !important; }
+}
+/* बोली टॅबवर उघडी राहणारी लांब यादी आटोपशीर ठेवा जेणेकरून कॅरेट/वजन/भाव बॉक्स झाकले जाणार नाहीत */
+#tab-boli ul, #tab-boli [id*="list"], #tab-boli [class*="drop"] {
+  max-height: 145px !important;
+  overflow-y: auto !important;
+}
+</style>
+<script>
+(function(){
+  if(window._masterSyncDone)return;
+  window._masterSyncDone=true;
+
+  // १. किसान व व्यापारी यादी सर्व बोल्यांमधून (entries) थेट सिंक करा जेणेकरून सर्व टॅबवर एकसारखी नावे दिसतील
+  const masterSyncAll=()=>{
+    if(typeof entries==='undefined'||!Array.isArray(entries))return;
+    const kisans=[...new Set(entries.map(e=>(e.k||'').replace(/\s+/g,' ').trim()).filter(Boolean))].sort();
+    const vyaparis=[...new Set(entries.map(e=>(e.v||'').replace(/\s+/g,' ').trim()).filter(Boolean))].sort();
+
+    // ३. किसान पट्टी ड्रॉपडाउन सिंक
+    const kSel=document.querySelector('#tab-kisan select');
+    if(kSel){
+      const cur=kSel.value;
+      kisans.forEach(nm=>{
+        if(![...kSel.options].some(o=>o.value.trim()===nm)){
+          const opt=document.createElement('option');opt.value=nm;opt.text=nm;kSel.appendChild(opt);
+        }
+      });
+      if(cur)kSel.value=cur;
+    }
+
+    // २. व्यापारी पट्टी ड्रॉपडाउन सिंक
+    const vSel=document.querySelector('#tab-vyapari select');
+    if(vSel){
+      const cur=vSel.value;
+      vyaparis.forEach(nm=>{
+        if(![...vSel.options].some(o=>o.value.trim()===nm)){
+          const opt=document.createElement('option');opt.value=nm;opt.text=nm;vSel.appendChild(opt);
+        }
+      });
+      if(cur)vSel.value=cur;
+    }
+  };
+
+  masterSyncAll();
+  document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTimeout(masterSyncAll,120)));
+})();
+</script>
