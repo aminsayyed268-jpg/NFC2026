@@ -3239,3 +3239,64 @@ document.addEventListener('keydown', function(e){
   };
 })();
 </script>
+<script>
+(function(){
+  // १. वरच्या हेडरमध्ये खरा 'Hard Refresh' करणारे '🔄' बटण जोडा
+  const hd=document.querySelector('.hd');
+  if(hd && !document.getElementById('btnHeaderRefresh')){
+    const rBtn=document.createElement('button');
+    rBtn.type='button';rBtn.id='btnHeaderRefresh';rBtn.innerText='🔄';
+    rBtn.title='ताजे करा / Hard Refresh';
+    rBtn.style.cssText='background:#38bdf8;color:#0f172a;border:none;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:900;margin-left:4px;cursor:pointer';
+    rBtn.onclick=async function(){
+      rBtn.innerText='⏳';
+      if(typeof saveAll==='function')try{saveAll();}catch(e){}
+      if('caches' in window){
+        try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){}
+      }
+      const base=location.href.split('?')[0];
+      location.replace(base+'?v='+Date.now());
+    };
+    hd.appendChild(rBtn);
+  }
+
+  // २. बोली लिस्टमध्ये त्याच जागी थेट एडिट (In-Place Direct Edit)
+  const bTab=document.getElementById('tab-boli');
+  if(!bTab||window._directInPlaceEdit)return;
+  window._directInPlaceEdit=true;
+
+  bTab.addEventListener('click',function(e){
+    const btn=e.target.closest('button');
+    if(!btn)return;
+    const txt=(btn.innerText||'').trim();
+    const row=btn.closest('tr, div[style*="border-bottom"]');
+    if(!row || row.closest('#boliFilterBox') || row.querySelector('th'))return;
+
+    if(txt.includes('✏') || (btn.style.background||'').includes('217') || (btn.style.background||'').includes('f59e0b') || (btn.style.background||'').includes('d97706')){
+      if(typeof entries==='undefined'||!Array.isArray(entries))return;
+      const rTxt=(row.innerText||'').replace(/\s+/g,' ');
+      const idx=entries.findIndex(item=>item.k && rTxt.includes(item.k) && rTxt.includes(String(item.r||'')) && rTxt.includes(String(item.c||'')));
+      if(idx===-1)return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const item=entries[idx];
+      const newC=prompt(`✏️ ${item.k} (${item.f || ''})\nकॅरेट बदला:`, item.c||0);
+      if(newC===null)return;
+      const newW=prompt(`✏️ ${item.k} (${item.f || ''})\nवजन (Kg) बदला:`, item.w||0);
+      if(newW===null)return;
+      const newR=prompt(`✏️ ${item.k} (${item.f || ''})\nभाव (₹) बदला:`, item.r||0);
+      if(newR===null)return;
+
+      item.c=Number(newC)||0;
+      item.w=Number(newW)||0;
+      item.r=Number(newR)||0;
+
+      if(typeof saveAll==='function')saveAll();
+      if(typeof renderBoli==='function')renderBoli();
+      alert(`✅ "${item.k}" यांची बोली त्याच जागी अपडेट झाली!`);
+    }
+  },true);
+})();
+</script>
