@@ -3172,3 +3172,27 @@ document.addEventListener('keydown', function(e){
   document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>setTimeout(masterSyncAll,120)));
 })();
 </script>
+<script>
+(function(){
+  const origOpen=window.open;
+  window.open=function(url,name,specs){
+    const w=origOpen.apply(this,arguments);
+    if(w && (!url || url==='')){
+      const origWrite=w.document.write.bind(w.document);
+      w.document.write=function(html){
+        if(typeof html==='string' && (html.includes('NFC Print') || html.includes('MandiDemo Print'))){
+          const mainLogo=document.querySelector('.hd img, img[src*="logo"], img[src*="data:image"]');
+          const logoSrc=mainLogo?mainLogo.src:'';
+          const brandTxt=html.includes('NFC Print')?'N.F.C.':'MSP';
+          const wmHtml=logoSrc
+            ? `<img src="${logoSrc}" style="position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);width:230px;opacity:0.15;pointer-events:none;z-index:0;">`
+            : `<div style="position:fixed;top:48%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);border:5px solid rgba(11,79,50,0.16);border-radius:50%;padding:28px 42px;font-size:48px;font-weight:900;color:rgba(11,79,50,0.16);pointer-events:none;z-index:0;">${brandTxt}</div>`;
+          html=html.replace('<div id="printWrap">',`<div id="printWrap">${wmHtml}`);
+        }
+        return origWrite(html);
+      };
+    }
+    return w;
+  };
+})();
+</script>
