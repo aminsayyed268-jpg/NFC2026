@@ -3300,3 +3300,140 @@ document.addEventListener('keydown', function(e){
   },true);
 })();
 </script>
+<script>
+(function(){
+  const kTab=document.getElementById('tab-kisan');
+  if(!kTab||window._smartUnbilledLock)return;
+  window._smartUnbilledLock=true;
+
+  const kSel=kTab.querySelector('select');
+  const getUnbilled=(kName)=>{
+    if(typeof entries==='undefined'||!Array.isArray(entries))return [];
+    return entries.filter(e=>!e.pattiDone && (e.k||'').trim().toLowerCase()===kName.trim().toLowerCase())
+      .sort((a,b)=>(a.d||'').localeCompare(b.d||''));
+  };
+
+  // १. फक्त पट्टी न झालेल्या (Unbilled) बोल्याच तारीखवार दाखवा + प्रत्येक ओळीसमोर टिक-बॉक्स द्या
+  const btnShow=document.getElementById('btnShowKisanDates');
+  if(btnShow){
+    btnShow.onclick=function(){
+      const kName=(kSel?.value||'').trim();
+      const box=document.getElementById('kisanDateWiseBox');
+      if(!kName){alert('⚠️ आधी वरच्या यादीतून किसान निवडा!');return;}
+      const list=getUnbilled(kName);
+      if(!list.length){alert(`✅ "${kName}" यांची कोणतीही जुनी पट्टी बाकी नाही!`);box.style.display='none';return;}
+
+      let totC=0,totW=0,totAmt=0;
+      const rows=list.map((e,idx)=>{
+        const realIdx=entries.indexOf(e);
+        const c=Number(e.c)||0,w=Number(e.w)||0,r=Number(e.r)||0;
+        const amt=Math.round((e.boxMode?c:w)*r);
+        totC+=c;totW+=w;totAmt+=amt;
+        return `<tr style="border-bottom:1px solid #e2e8f0">
+          <td style="padding:4px;text-align:center"><input type="checkbox" class="k-unbilled-chk" data-idx="${realIdx}" checked style="width:15px;height:15px;accent-color:#16a34a"></td>
+          <td style="padding:4px;font-size:11px">${e.d||'-'}</td>
+          <td style="padding:4px;font-size:11px">${e.f||'-'}</td>
+          <td style="padding:4px;font-size:11px;text-align:center">${c}</td>
+          <td style="padding:4px;font-size:11px;text-align:center">${e.boxMode?'-':w}</td>
+          <td style="padding:4px;font-size:11px;text-align:right">₹${r}</td>
+          <td style="padding:4px;font-size:11px;text-align:right;font-weight:800">₹${amt.toLocaleString('en-IN')}</td>
+        </tr>`;
+      }).join('');
+
+      box.style.display='block';
+      box.innerHTML=`<div style="font-size:11.5px;font-weight:900;color:#0b4f32;margin-bottom:5px">📅 ${kName} — पट्टी बाकी असलेल्या नोंदी (${list[0].d} ते ${list[list.length-1].d}):</div>
+        <table style="width:100%;border-collapse:collapse"><thead><tr style="background:#dcfce7;font-size:11px"><th>✔</th><th style="padding:4px;text-align:left">तारीख</th><th style="padding:4px;text-align:left">माल</th><th style="padding:4px">कॅ.</th><th style="padding:4px">वजन</th><th style="padding:4px;text-align:right">भाव</th><th style="padding:4px;text-align:right">रक्कम</th></tr></thead><tbody>${rows}</tbody>
+        <tfoot><tr style="background:#f1f5f9;font-weight:900;font-size:11.5px"><td colspan="3" style="padding:5px">एकूण (निवडलेले)</td><td style="padding:5px;text-align:center">${totC}</td><td style="padding:5px;text-align:center">${Math.round(totW*100)/100}</td><td></td><td style="padding:5px;text-align:right;color:#0b4f32">₹${totAmt.toLocaleString('en-IN')}</td></tr></tfoot></table>`;
+    };
+  }
+
+  // २. फक्त निवडलेल्या (Checked) नवीन बोल्याच एकत्र करा आणि जुन्यांवर 'पट्टी झाली (pattiDone)' शिक्का मारा
+  const btnMerge=document.getElementById('btnAutoMergeKisanPatti');
+  if(btnMerge){
+    btnMerge.onclick=function(){
+      const kName=(kSel?.value||'').trim();
+      if(!kName){alert('⚠️ आधी वरच्या यादीतून किसान निवडा!');return;}
+      const chks=[...document.querySelectorAll('.k-unbilled-chk:checked')];
+      let targetList=chks.length ? chks.map(c=>entries[Number(c.dataset.idx)]).filter(Boolean) : getUnbilled(kName);
+      if(!targetList.length){alert(`⚠️ "${kName}" यांची कोणतीही नवीन बोली बाकी नाही!`);return;}
+
+      targetList.sort((a,b)=>(a.d||'').localeCompare(b.d||''));
+      const lastDate=targetList[targetList.length-1].d||new Date().toISOString().slice(0,10);
+      if(!confirm(`✨ "${kName}" यांच्या निवडलेल्या ${targetList.length} बोल्या एकत्र करून नवीन पट्टी बनवायची का?\n(एकदा पट्टी बनल्यावर या जुन्या बोल्या पुन्हा पुढच्या पट्टीत येणार नाहीत!)`))return;
+
+      const mergedMap={};
+      targetList.forEach(e=>{
+        const key=`${(e.f||'').trim()}|${Number(e.r)||0}|${e.boxMode?1:0}`;
+        if(!mergedMap[key])mergedMap[key]={...e,d:lastDate,c:0,w:0,pattiDone:true};
+        mergedMap[key].c+=(Number(e.c)||0);
+        mergedMap[key].w=Math.round((mergedMap[key].w+(Number(e.w)||0))*100)/100;
+      });
+
+      targetList.forEach(oldItem=>{
+        const i=entries.indexOf(oldItem);
+        if(i>-1)entries.splice(i,1);
+      });
+      Object.values(mergedMap).forEach(m=>entries.unshift(m));
+      if(typeof saveAll==='function')saveAll();
+      if(typeof renderBoli==='function')renderBoli();
+
+      const box=document.getElementById('kisanDateWiseBox');
+      if(box)box.style.display='none';
+
+      const genBtn=[...kTab.querySelectorAll('button')].find(b=>(b.innerText||'').includes('पट्टी पहा')||(b.innerText||'').includes('View')||(b.innerText||'').includes('पट्टी देखें'));
+      if(genBtn)genBtn.click();
+      alert(`✅ "${kName}" यांची पट्टी तयार झाली आणि या बोल्यांवर 'पट्टी पूर्ण' शिक्का बसला!`);
+    };
+  }
+})();
+</script>
+<script>
+setInterval(()=>{
+  const bTab=document.getElementById('tab-boli');
+  if(!bTab||typeof entries==='undefined')return;
+  bTab.querySelectorAll('tr, div[style*="border-bottom"]').forEach(row=>{
+    if(row.querySelector('.patti-badge')||row.closest('#boliFilterBox')||row.querySelector('th'))return;
+    const txt=(row.innerText||'').replace(/\s+/g,' ');
+    const found=entries.find(e=>e.pattiDone && e.k && txt.includes(e.k) && txt.includes(String(e.r||'')) && txt.includes(String(e.c||'')));
+    if(found){
+      const sp=document.createElement('span');
+      sp.className='patti-badge';
+      sp.innerText='✅ पट्टी झाली';
+      sp.style.cssText='background:#dcfce7;color:#166534;font-size:10px;font-weight:800;padding:2px 6px;border-radius:10px;margin-left:5px';
+      row.appendChild(sp);
+    }
+  });
+},1000);
+</script>
+<script>
+(function(){
+  const btnShow=document.getElementById('btnShowKisanDates');
+  if(!btnShow)return;
+  const origClick=btnShow.onclick;
+  btnShow.onclick=function(){
+    if(origClick)origClick.apply(this,arguments);
+    const box=document.getElementById('kisanDateWiseBox');
+    if(!box||box.style.display==='none'||document.getElementById('btnPrintDateList'))return;
+    const pBtn=document.createElement('button');
+    pBtn.type='button';pBtn.id='btnPrintDateList';pBtn.innerText='🖨️ ही यादी प्रिंट करा';
+    pBtn.style.cssText='background:#0f172a;color:#fff;border:none;border-radius:5px;padding:4px 9px;font-size:11px;font-weight:800;margin-bottom:6px;cursor:pointer';
+    pBtn.onclick=function(){
+      const clone=box.cloneNode(true);
+      clone.querySelectorAll('button, input[type="checkbox"], th:first-child, td:first-child').forEach(el=>el.remove());
+      const shopName=(document.querySelector('.hd h1, .hd b, .hd')?.innerText||'').split('\n')[0]||'मंडी हिशोब';
+      const w=window.open('','_blank','width=700,height=900');
+      if(!w)return;
+      w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>तारीखवार यादी प्रिंट</title><style>
+        @page{size:A5 portrait;margin:6mm}
+        body{font-family:sans-serif;padding:5mm;color:#000}
+        h3{margin:0 0 8px;border-bottom:2px solid #0b4f32;padding-bottom:4px;color:#0b4f32}
+        table{width:100%;border-collapse:collapse;margin-top:6px}
+        th,td{border:1px solid #333;padding:5px;font-size:12px}
+        th{background:#dcfce7 !important}
+      </style></head><body><h3>${shopName}</h3>${clone.innerHTML}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
+      w.document.close();
+    };
+    box.prepend(pBtn);
+  };
+})();
+</script>
