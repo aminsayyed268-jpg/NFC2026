@@ -3523,3 +3523,48 @@ setInterval(()=>{
   }
 })();
 </script>
+<script>
+(function(){
+  const origOpen=window.open;
+  window.open=function(url,name,specs){
+    const w=origOpen.apply(this,arguments);
+    if(w && (!url || url==='')){
+      const origWrite=w.document.write.bind(w.document);
+      w.document.write=function(html){
+        if(typeof html==='string' && html.includes('NFC Print')){
+          // १. मुख्य पेजवरील खरा N.F.C. लोगो किंवा SVG मिळवा
+          const hdSvg=document.querySelector('.hd svg');
+          const hdImg=document.querySelector('.hd img');
+          let wmBlock='';
+          if(hdSvg){
+            const sClone=hdSvg.cloneNode(true);
+            sClone.setAttribute('width','260');
+            sClone.setAttribute('height','160');
+            wmBlock=`<div style="position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);opacity:0.16;pointer-events:none;z-index:0;">${sClone.outerHTML}</div>`;
+          } else if(hdImg){
+            wmBlock=`<img src="${hdImg.src}" style="position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);width:260px;opacity:0.16;pointer-events:none;z-index:0;">`;
+          }
+
+          // २. एकूण विक्री व निव्वळ देय रक्कम उजवीकडे (Right) आणा आणि वॉटरमार्क मध्यभागी ठेवा
+          const fixCss=`<style>
+            #printWrap::before { display: none !important; }
+            #printWrap { position: relative !important; }
+            #printWrap table { position: relative; z-index: 2; }
+            #printWrap > div:last-child, #printWrap > p:last-child, #printWrap div[style*="margin-top"] {
+              text-align: right !important;
+              position: relative;
+              z-index: 2;
+              font-weight: 800 !important;
+              line-height: 1.55 !important;
+            }
+          </style>`;
+          html=html.replace('</head>',fixCss+'</head>');
+          html=html.replace('<div id="printWrap">',`<div id="printWrap">${wmBlock}`);
+        }
+        return origWrite(html);
+      };
+    }
+    return w;
+  };
+})();
+</script>
