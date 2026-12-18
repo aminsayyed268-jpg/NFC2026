@@ -3196,3 +3196,46 @@ document.addEventListener('keydown', function(e){
   };
 })();
 </script>
+<script>
+(function(){
+  const origOpen=window.open;
+  window.open=function(url,name,specs){
+    const w=origOpen.apply(this,arguments);
+    if(w && (!url || url==='')){
+      const origWrite=w.document.write.bind(w.document);
+      w.document.write=function(html){
+        if(typeof html==='string' && (html.includes('NFC Print') || html.includes('MandiDemo Print'))){
+          const brand=html.includes('NFC Print')?'N.F.C.':'MSP';
+          const wmStyle=`<style>
+            #printWrap::before {
+              content: "${brand}";
+              position: fixed;
+              top: 46%;
+              left: 50%;
+              transform: translate(-50%, -50%) rotate(-12deg);
+              width: 230px;
+              height: 130px;
+              border: 4px solid rgba(11, 79, 50, 0.14);
+              border-radius: 50%;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 50px;
+              font-weight: 900;
+              letter-spacing: 3px;
+              color: rgba(11, 79, 50, 0.14);
+              pointer-events: none;
+              z-index: 0;
+            }
+            #printWrap table, #printWrap td, #printWrap th { position: relative; z-index: 2; color: #000 !important; font-weight: 700; }
+            #printWrap > div:last-of-type { position: relative; z-index: 2; text-align: right !important; color: #000 !important; }
+          </style>`;
+          html=html.replace('</head>',wmStyle+'</head>');
+        }
+        return origWrite(html);
+      };
+    }
+    return w;
+  };
+})();
+</script>
