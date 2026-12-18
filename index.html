@@ -3437,3 +3437,89 @@ setInterval(()=>{
   };
 })();
 </script>
+<script>
+(function(){
+  if(window._vaultAndBackupGuard)return;
+  window._vaultAndBackupGuard=true;
+
+  // १. ग्राहक सेटअप कॉन्फिग (नवीन ग्राहक जोडताना फक्त येथे नाव/पत्ता बदला)
+  const CLIENT_CFG={
+    active: false, // नवीन ग्राहकासाठी true करा
+    shopName: "पाटील फ्रुट कंपनी",
+    address: "शॉप नं. १२, शरद पवार मार्केट यार्ड, नाशिक",
+    mobile: "98XXXXXXXX",
+    watermark: "P.F.C."
+  };
+  if(CLIENT_CFG.active){
+    const hTitle=document.querySelector('.hd h1, .hd b');
+    if(hTitle)hTitle.innerText=CLIENT_CFG.shopName;
+  }
+
+  // २. दुहेरी मेमरी सुरक्षा (localStorage + IndexedDB Mirror)
+  const DB_NAME='MandiSmartVault',STORE='backupStore';
+  const syncToIDB=(jsonStr)=>{
+    try{
+      const req=indexedDB.open(DB_NAME,1);
+      req.onupgradeneeded=e=>e.target.result.createObjectStore(STORE);
+      req.onsuccess=e=>{
+        const tx=e.target.result.transaction(STORE,'readwrite');
+        tx.objectStore(STORE).put(jsonStr,'latest_snapshot');
+      };
+    }catch(e){}
+  };
+  // जर चुकून localStorage रिकामा झाला असेल तर IndexedDB मधून डेटा परत आणा
+  if(!localStorage.getItem('nfc_entries') && !localStorage.getItem('msp_entries')){
+    try{
+      const req=indexedDB.open(DB_NAME,1);
+      req.onsuccess=e=>{
+        if(!e.target.result.objectStoreNames.contains(STORE))return;
+        const tx=e.target.result.transaction(STORE,'readonly');
+        const getReq=tx.objectStore(STORE).get('latest_snapshot');
+        getReq.onsuccess=()=>{
+          if(getReq.result){
+            const parsed=JSON.parse(getReq.result);
+            Object.keys(parsed).forEach(k=>localStorage.setItem(k,parsed[k]));
+            location.reload();
+          }
+        };
+      };
+    }catch(e){}
+  }
+  const origSaveAll=window.saveAll;
+  if(typeof origSaveAll==='function'){
+    window.saveAll=function(){
+      origSaveAll.apply(this,arguments);
+      const dump={};
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        dump[k]=localStorage.getItem(k);
+      }
+      syncToIDB(JSON.stringify(dump));
+    };
+  }
+
+  // ३. संध्याकाळी ५ नंतर 'WhatsApp बॅकअप' रिमाइंडर पट्टी
+  const hr=new Date().getHours();
+  const todayStr=new Date().toISOString().slice(0,10);
+  if(hr>=17 && localStorage.getItem('last_wa_backup_rem')!==todayStr){
+    const bar=document.createElement('div');
+    bar.style.cssText='position:fixed;bottom:10px;left:10px;right:10px;max-width:650px;margin:0 auto;background:#0b4f32;color:#fff;padding:10px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,0.35);z-index:99998;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px';
+    bar.innerHTML=`<span>📲 <b>संध्याकाळचा सुरक्षा अलर्ट:</b> आजचा डेटा WhatsApp वर सुरक्षित सेव्ह करा!</span>
+      <div style="display:flex;gap:5px">
+        <button id="btnQuickWaBkp" style="background:#22c55e;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-weight:900;cursor:pointer;white-space:nowrap">WhatsApp बॅकअप</button>
+        <button id="btnCloseWaRem" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:5px 8px;font-weight:800;cursor:pointer">✖</button>
+      </div>`;
+    document.body.appendChild(bar);
+    document.getElementById('btnQuickWaBkp').onclick=()=>{
+      localStorage.setItem('last_wa_backup_rem',todayStr);
+      bar.remove();
+      const waBtn=[...document.querySelectorAll('button')].find(b=>(b.innerText||'').includes('WhatsApp वर आजचा बॅकअप'));
+      if(waBtn)waBtn.click();
+    };
+    document.getElementById('btnCloseWaRem').onclick=()=>{
+      localStorage.setItem('last_wa_backup_rem',todayStr);
+      bar.remove();
+    };
+  }
+})();
+</script>
