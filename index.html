@@ -3568,3 +3568,63 @@ setInterval(()=>{
   };
 })();
 </script>
+<script>
+(function(){
+  const origOpen=window.open;
+  window.open=function(url,name,specs){
+    const w=origOpen.apply(this,arguments);
+    if(w && (!url || url==='')){
+      const origWrite=w.document.write.bind(w.document);
+      w.document.write=function(html){
+        if(typeof html==='string' && html.includes('NFC Print')){
+          // १. मुख्य पेजवरील खरा अंडाकृती N.F.C. लोगो (Canvas/SVG/Img) मिळवा
+          let wmHtml='';
+          const cvs=document.querySelector('canvas');
+          const hdSvg=document.querySelector('.hd svg');
+          const hdImg=document.querySelector('.hd img');
+          if(hdSvg){
+            const s=hdSvg.cloneNode(true);s.setAttribute('width','260');s.setAttribute('height','155');
+            wmHtml=`<div style="position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);opacity:0.16;pointer-events:none;z-index:0;">${s.outerHTML}</div>`;
+          } else if(hdImg){
+            wmHtml=`<img src="${hdImg.src}" style="position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);width:260px;opacity:0.16;pointer-events:none;z-index:0;">`;
+          } else {
+            wmHtml=`<div style="position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);border:5px solid rgba(11,79,50,0.2);border-radius:50%;padding:28px 46px;font-size:52px;font-weight:900;color:rgba(11,79,50,0.2);pointer-events:none;z-index:0;">N.F.C.</div>`;
+          }
+
+          // २. टेबलच्या शेवटच्या ओळीत (Row) एकूण कॅरेट, एकूण वजन व रक्कम स्वतः जोडा + रक्कम उजवीकडे करा
+          const fixScript=`<script>
+            window.addEventListener('DOMContentLoaded',function(){
+              const tbl=document.querySelector('#printWrap table');
+              if(tbl && !tbl.querySelector('tfoot')){
+                let tc=0,tw=0,ta=0;
+                tbl.querySelectorAll('tbody tr').forEach(tr=>{
+                  const tds=tr.querySelectorAll('td');
+                  if(tds.length>=5){
+                    tc+=parseFloat((tds[1].innerText||'0').replace(/[^0-9.]/g,''))||0;
+                    tw+=parseFloat((tds[2].innerText||'0').replace(/[^0-9.]/g,''))||0;
+                    ta+=parseFloat((tds[4].innerText||'0').replace(/[^0-9.]/g,''))||0;
+                  }
+                });
+                const tf=document.createElement('tfoot');
+                tf.innerHTML='<tr style="background:#f1f5f9;font-weight:900;border-top:2px solid #000"><td>एकूण</td><td style="text-align:center">'+tc+'</td><td style="text-align:center">'+(tw?Math.round(tw*100)/100+' Kg':'-')+'</td><td style="text-align:center">-</td><td style="text-align:right">₹'+ta.toLocaleString('en-IN')+'</td></tr>';
+                tbl.appendChild(tf);
+              }
+            });
+          <\/script>
+          <style>
+            #printWrap::before{display:none!important}
+            #printWrap{position:relative!important}
+            #printWrap table{position:relative;z-index:2}
+            #printWrap > div:last-of-type{position:relative;z-index:2;text-align:right!important;font-weight:800!important;line-height:1.6!important}
+          </style>`;
+
+          html=html.replace('</head>',fixScript+'</head>');
+          html=html.replace('<div id="printWrap">',`<div id="printWrap">${wmHtml}`);
+        }
+        return origWrite(html);
+      };
+    }
+    return w;
+  };
+})();
+</script>
