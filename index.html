@@ -3628,3 +3628,60 @@ setInterval(()=>{
   };
 })();
 </script>
+<script>
+(function(){
+  const origOpen=window.open;
+  window.open=function(url,name,specs){
+    const w=origOpen.apply(this,arguments);
+    if(w && (!url || url==='')){
+      const origWrite=w.document.write.bind(w.document);
+      w.document.write=function(html){
+        if(typeof html==='string' && html.includes('NFC Print')){
+          // १. कागदावर पक्का छापणारा खरा Vector SVG अंडाकृती N.F.C. वॉटरमार्क
+          const svgWm=`<div style="position:fixed;top:48%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);opacity:0.15;pointer-events:none;z-index:0;">
+            <svg width="260" height="150" viewBox="0 0 260 150">
+              <ellipse cx="130" cy="75" rx="120" ry="66" fill="none" stroke="#0b4f32" stroke-width="6"/>
+              <ellipse cx="130" cy="75" rx="111" ry="58" fill="none" stroke="#16a34a" stroke-width="2"/>
+              <text x="130" y="92" text-anchor="middle" font-size="54" font-weight="900" fill="#0b4f32" font-family="sans-serif" letter-spacing="4">N.F.C.</text>
+            </svg>
+          </div>`;
+
+          // २. लाल गोला केलेल्या 'एकूण' ओळीच्या ५ व्या रकान्यात थेट एकूण रक्कम (₹18,360) भरणे + खालची रक्कम उजवीकडे करणे
+          const fixScript=`<script>
+            window.addEventListener('DOMContentLoaded',function(){
+              const rows=[...document.querySelectorAll('#printWrap tr')];
+              let sum=0;
+              rows.forEach(tr=>{
+                const tds=tr.querySelectorAll('td');
+                if(tds.length>=5){
+                  const firstTxt=(tds[0].innerText||'').trim();
+                  if(firstTxt.includes('एकूण') || firstTxt.includes('कुल') || firstTxt.toLowerCase().includes('total')){
+                    tds[4].innerText='₹'+sum.toLocaleString('en-IN');
+                    tds[4].style.fontWeight='900';
+                    tds[4].style.textAlign='right';
+                  } else {
+                    const val=parseFloat((tds[4].innerText||'0').replace(/[^0-9.]/g,''))||0;
+                    sum+=val;
+                  }
+                }
+              });
+            });
+          <\/script>
+          <style>
+            @media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
+            #printWrap::before { display: none !important; }
+            #printWrap { position: relative !important; }
+            #printWrap table { position: relative; z-index: 2; }
+            #printWrap > div:last-of-type { position: relative; z-index: 2; text-align: right !important; font-weight: 800 !important; line-height: 1.6 !important; }
+          </style>`;
+
+          html=html.replace('</head>',fixScript+'</head>');
+          html=html.replace('<div id="printWrap">',`<div id="printWrap">${svgWm}`);
+        }
+        return origWrite(html);
+      };
+    }
+    return w;
+  };
+})();
+</script>
