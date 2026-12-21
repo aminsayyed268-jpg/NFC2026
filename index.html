@@ -3724,3 +3724,125 @@ setInterval(()=>{
   }, true);
 })();
 </script>
+<script>
+(function(){
+  function liveCalc(){
+    document.querySelectorAll("table").forEach(tbl=>{
+      const hd=tbl.querySelector("thead")?.innerText||"";
+      if(!hd.includes("भाव")||!hd.includes("रक्कम"))return;
+      let sA=0;
+      tbl.querySelectorAll("tbody tr").forEach(tr=>{
+        const tds=Array.from(tr.querySelectorAll("td")).filter(td=>!td.classList.contains("bchk"));
+        if(tds.length<5)return;
+        const g=td=>parseFloat(((td.querySelector("input")?td.querySelector("input").value:td.innerText)||"").replace(/[^0-9.-]/g,""))||0;
+        const cr=g(tds[1]),wt=g(tds[2]),rt=g(tds[3]);
+        if(tr.dataset.ed==="1"){const na=Math.round((wt>0?wt:cr)*rt),ip=tds[4].querySelector("input");if(ip)ip.value=na;else tds[4].innerText="₹"+na;}
+        sA+=g(tds[4]);
+      });
+      const bx=tbl.closest(".patti-sheet,.sheet,#pattiPrintBox,#receiptArea,.card")||document;
+      const ge=bx.querySelector("#dispGross,#dGross,#totGross,.gross-total");
+      if(ge&&sA>0)ge.innerText="₹"+sA.toLocaleString("en-IN");
+    });
+  }
+  document.addEventListener("input",e=>{
+    const tr=e.target.closest("tr");
+    if(tr&&!e.target.classList.contains("rchk")){tr.dataset.ed="1";liveCalc();if(typeof window.renderPatti==="function")try{window.renderPatti()}catch(x){}}
+  },true);
+
+  function setupTables(){
+    document.querySelectorAll("table").forEach(tbl=>{
+      const thTr=tbl.querySelector("thead tr");
+      if(!thTr||!(thTr.innerText||"").includes("भाव"))return;
+
+      if(!tbl.dataset.selBar){
+        tbl.dataset.selBar="1";
+        const bar=document.createElement("div");
+        bar.className="no-print";
+        bar.style.cssText="display:flex;justify-content:space-between;align-items:center;background:#fef2f2;border:1.5px solid #fecaca;padding:6px 10px;border-radius:8px;margin-bottom:6px;gap:8px";
+        bar.innerHTML=`<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:900;color:#0f172a;margin:0;cursor:pointer"><input type="checkbox" class="sall" style="width:17px;height:17px;accent-color:#0b4f32"> सर्व निवडा (Select All)</label><button type="button" class="sdel" style="background:#dc2626;color:#fff;border:none;padding:6px 11px;border-radius:7px;font-size:12px;font-weight:900;cursor:pointer">🗑️ डिलीट करा</button>`;
+        tbl.parentNode.insertBefore(bar,tbl);
+
+        bar.querySelector(".sall").onchange=function(){
+          tbl.querySelectorAll("tbody .rchk").forEach(c=>c.checked=this.checked);
+        };
+        bar.querySelector(".sdel").onclick=function(){
+          const selTrs=Array.from(tbl.querySelectorAll("tbody tr")).filter(tr=>tr.querySelector(".rchk")?.checked);
+          if(!selTrs.length)return alert("⚠️ आधी बोली निवडा (Checkbox टिक करा).");
+          if(!confirm(`⚠️ निवडलेल्या ${selTrs.length} बोल्या कायमच्या डिलीट करायच्या का?`))return;
+          const tg=selTrs.map(tr=>{
+            const tds=Array.from(tr.querySelectorAll("td")).filter(td=>!td.classList.contains("bchk"));
+            const ns=tds.map(td=>parseFloat((td.innerText||"").replace(/[^0-9.]/g,""))||0);
+            return{it:(tds[0]?.innerText||"").trim(),cr:ns[1]||0,wt:ns[2]||0,rt:ns[3]||0,tx:tr.innerText};
+          });
+          for(let i=0;i<localStorage.length;i++){
+            const k=localStorage.key(i);
+            try{
+              const arr=JSON.parse(localStorage.getItem(k));
+              if(!Array.isArray(arr)||!arr.length)continue;
+              const na=arr.filter(o=>{
+                if(!o||typeof o!=="object")return true;
+                const oi=String(o.item||o.fruit||o.crop||o.it||"").trim();
+                const oc=Number(o.crate??o.crates??o.cr??o.qty??o.c??0);
+                const ow=Number(o.weight??o.wt??o.w??0);
+                const or=Number(o.rate??o.rt??o.r??0);
+                const ix=tg.findIndex(t=>(oi===t.it||t.tx.includes(oi))&&oc===t.cr&&ow===t.wt&&or===t.rt);
+                if(ix!==-1){tg.splice(ix,1);return false;}
+                return true;
+              });
+              if(na.length!==arr.length)localStorage.setItem(k,JSON.stringify(na));
+            }catch(e){}
+          }
+          alert("✅ निवडलेल्या बोल्या डिलीट झाल्या!");
+          location.reload();
+        };
+      }
+
+      if(!thTr.querySelector(".bth")){
+        const th=document.createElement("th");th.className="bth no-print";th.style.width="28px";th.innerText="☑️";
+        thTr.insertBefore(th,thTr.firstChild);
+      }
+
+      tbl.querySelectorAll("tbody tr").forEach(tr=>{
+        if(!tr.querySelector(".bchk")){
+          const td=document.createElement("td");td.className="bchk no-print";td.style.cssText="width:28px;text-align:center";
+          td.innerHTML=`<input type="checkbox" class="rchk" style="width:16px;height:16px;accent-color:#0b4f32">`;
+          tr.insertBefore(td,tr.firstChild);
+        }
+        if(tr.dataset.ebnd)return;
+        const tds=Array.from(tr.querySelectorAll("td")).filter(td=>!td.classList.contains("bchk"));
+        if(tds.length<5)return;
+        tr.dataset.ebnd="1";
+        const eb=Array.from(tr.querySelectorAll("button")).find(b=>/Edit|एडिट|✏️|✎/i.test(b.innerText||""));
+        if(eb){
+          eb.addEventListener("click",function(e){
+            e.preventDefault();e.stopImmediatePropagation();
+            const ns=tds.map(td=>parseFloat((td.innerText||"").replace(/[^0-9.]/g,""))||0);
+            const it=(tds[0]?.innerText||"").trim(),cc=ns[1]||0,cw=ns[2]||0,cr=ns[3]||0;
+            const nc=parseFloat(prompt(`✏️ अचूक बोली एडिट (${it})\nनवीन कॅरेट:`,cc));if(isNaN(nc))return;
+            const nw=parseFloat(prompt(`नवीन वजन (Kg):`,cw));if(isNaN(nw))return;
+            const nr=parseFloat(prompt(`नवीन भाव (₹):`,cr));if(isNaN(nr))return;
+            const na=Math.round((nw>0?nw:nc)*nr);
+            for(let i=0;i<localStorage.length;i++){
+              const k=localStorage.key(i);
+              try{
+                const arr=JSON.parse(localStorage.getItem(k));
+                if(!Array.isArray(arr))continue;
+                const m=arr.find(o=>o&&typeof o==="object"&&(String(o.item||o.fruit||o.crop||o.it||"").trim()===it||tr.innerText.includes(String(o.item||o.fruit||o.it||"")))&&Number(o.crate??o.crates??o.cr??o.qty??o.c??0)===cc&&Number(o.weight??o.wt??o.w??0)===cw&&Number(o.rate??o.rt??o.r??0)===cr);
+                if(m){
+                  ["crate","crates","cr","qty","c"].forEach(p=>{if(p in m)m[p]=nc});
+                  ["weight","wt","w"].forEach(p=>{if(p in m)m[p]=nw});
+                  ["rate","rt","r"].forEach(p=>{if(p in m)m[p]=nr});
+                  ["amount","amt","total","a"].forEach(p=>{if(p in m)m[p]=na});
+                  localStorage.setItem(k,JSON.stringify(arr));
+                  alert("✅ बोली सुरक्षित अपडेट झाली!");location.reload();return;
+                }
+              }catch(x){}
+            }
+          },true);
+        }
+      });
+    });
+  }
+  setInterval(setupTables,900);
+})();
+</script>
