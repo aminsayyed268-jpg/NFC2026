@@ -3685,3 +3685,42 @@ setInterval(()=>{
   };
 })();
 </script>
+<script>
+(function(){
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const txt = (btn.innerText || "").trim();
+    if (!txt.includes("प्रिंट") && !txt.includes("Print")) return;
+
+    // जांचें कि क्या यूज़र 'बोली चेक' (तालिका) वाले हिस्से में है, न कि पट्टी में
+    const box = btn.closest("div, section, .card");
+    if (box && box.querySelector("table") && !(box.innerText || "").includes("खर्च वजावट")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const tbl = box.querySelector("table");
+      const sel = box.querySelector("select, input[type='text']");
+      const farmer = sel ? (sel.options ? sel.options[sel.selectedIndex].text : sel.value) : "शेतकरी बोली यादी";
+
+      const win = window.open("", "_blank");
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>बोली यादी</title>
+      <style>
+        body{font-family:sans-serif;padding:16px;color:#0f172a}
+        h2{text-align:center;color:#0b4f32;margin:0 0 4px}
+        p{text-align:center;font-size:12px;color:#475569;margin:0 0 12px}
+        table{width:100%;border-collapse:collapse;font-size:12.5px}
+        th,td{border:1px solid #64748b;padding:6px 8px;text-align:center}
+        th{background:#f1f5f9;font-weight:800}
+        button,input[type="checkbox"],.no-print{display:none!important}
+      </style></head><body>
+      <h2>📋 शेतकरी बोली यादी (सर्व दिवस)</h2>
+      <p><b>शेतकरी:</b> ${farmer} &nbsp;|&nbsp; <b>तारीख:</b> ${new Date().toLocaleDateString('mr-IN')}</p>
+      ${tbl.outerHTML}
+      <script>window.onload=function(){window.print();};<\/script>
+      </body></html>`);
+      win.document.close();
+    }
+  }, true);
+})();
+</script>
