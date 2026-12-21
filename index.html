@@ -3846,3 +3846,93 @@ setInterval(()=>{
   setInterval(setupTables,900);
 })();
 </script>
+<script>
+(function(){
+  if(window.__nfcFastPatch)return;window.__nfcFastPatch=1;
+  for(let id=1;id<5000;id++)try{clearInterval(id)}catch(e){}
+
+  function fastModal(it,cC,cW,cR,cb){
+    const old=document.getElementById("nfcFE");if(old)old.remove();
+    const m=document.createElement("div");m.id="nfcFE";
+    m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px";
+    m.innerHTML=`<div style="background:#fff;width:100%;max-width:320px;border-radius:14px;padding:15px;border:2px solid #0b4f32;font-family:sans-serif"><h3 style="margin:0 0 10px;font-size:15px;color:#0b4f32;font-weight:900">✏️ बोली एडिट (${it})</h3><label style="font-size:12px;font-weight:800">कॅरेट / नग:</label><input type="number" id="fC" value="${cC}" inputmode="decimal" style="width:100%;padding:7px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:15px;font-weight:800;margin:3px 0 8px"><label style="font-size:12px;font-weight:800">वजन (Kg):</label><input type="number" id="fW" value="${cW}" inputmode="decimal" style="width:100%;padding:7px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:15px;font-weight:800;margin:3px 0 8px"><label style="font-size:12px;font-weight:800">भाव (₹):</label><input type="number" id="fR" value="${cR}" inputmode="decimal" style="width:100%;padding:7px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:15px;font-weight:800;margin:3px 0 12px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" id="fNo" style="padding:9px;border:none;border-radius:8px;background:#e2e8f0;font-weight:800">रद्द करा</button><button type="button" id="fGo" style="padding:9px;border:none;border-radius:8px;background:#0b4f32;color:#fff;font-weight:900">✅ सेव्ह</button></div></div>`;
+    document.body.appendChild(m);
+    document.getElementById("fNo").onclick=()=>m.remove();
+    document.getElementById("fGo").onclick=()=>{const nc=parseFloat(document.getElementById("fC").value)||0,nw=parseFloat(document.getElementById("fW").value)||0,nr=parseFloat(document.getElementById("fR").value)||0;m.remove();cb(nc,nw,nr);};
+  }
+
+  function syncRows(tbl){
+    tbl.querySelectorAll("tbody tr").forEach(tr=>{
+      if(!tr.querySelector(".bchk")){
+        const td=document.createElement("td");td.className="bchk no-print";td.style.cssText="width:28px;text-align:center";
+        td.innerHTML=`<input type="checkbox" class="rchk" style="width:16px;height:16px;accent-color:#0b4f32">`;
+        tr.insertBefore(td,tr.firstChild);
+      }
+      if(tr.dataset.eb)return;
+      const tds=Array.from(tr.querySelectorAll("td")).filter(td=>!td.classList.contains("bchk"));
+      if(tds.length<5)return;
+      tr.dataset.eb="1";
+      const eb=Array.from(tr.querySelectorAll("button")).find(b=>/Edit|एडिट|✏️|✎/i.test(b.innerText||""));
+      if(eb){
+        eb.addEventListener("click",function(e){
+          e.preventDefault();e.stopImmediatePropagation();
+          const ns=tds.map(td=>parseFloat((td.innerText||"").replace(/[^0-9.]/g,""))||0);
+          const it=(tds[0]?.innerText||"").trim(),cc=ns[1]||0,cw=ns[2]||0,cr=ns[3]||0;
+          fastModal(it,cc,cw,cr,(nc,nw,nr)=>{
+            const na=Math.round((nw>0?nw:nc)*nr);
+            for(let i=0;i<localStorage.length;i++){
+              const k=localStorage.key(i);
+              try{
+                const arr=JSON.parse(localStorage.getItem(k));if(!Array.isArray(arr))continue;
+                const m=arr.find(o=>o&&typeof o==="object"&&(String(o.item||o.fruit||o.crop||o.it||"").trim()===it||tr.innerText.includes(String(o.item||o.fruit||o.it||"")))&&Number(o.crate??o.crates??o.cr??o.qty??o.c??0)===cc&&Number(o.weight??o.wt??o.w??0)===cw&&Number(o.rate??o.rt??o.r??0)===cr);
+                if(m){
+                  ["crate","crates","cr","qty","c"].forEach(p=>{if(p in m)m[p]=nc});
+                  ["weight","wt","w"].forEach(p=>{if(p in m)m[p]=nw});
+                  ["rate","rt","r"].forEach(p=>{if(p in m)m[p]=nr});
+                  ["amount","amt","total","a"].forEach(p=>{if(p in m)m[p]=na});
+                  localStorage.setItem(k,JSON.stringify(arr));location.reload();return;
+                }
+              }catch(x){}
+            }
+          });
+        },true);
+      }
+    });
+  }
+
+  function initTbl(tbl){
+    if(!tbl||tbl.dataset.done)return;
+    const thTr=tbl.querySelector("thead tr");
+    if(!thTr||!(thTr.innerText||"").includes("भाव"))return;
+    tbl.dataset.done="1";
+    const bar=document.createElement("div");bar.className="no-print";
+    bar.style.cssText="display:flex;justify-content:space-between;align-items:center;background:#fef2f2;border:1.5px solid #fecaca;padding:6px 10px;border-radius:8px;margin-bottom:6px;gap:8px";
+    bar.innerHTML=`<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:900;color:#0f172a;margin:0;cursor:pointer"><input type="checkbox" class="sall" style="width:17px;height:17px;accent-color:#0b4f32"> सर्व निवडा</label><button type="button" class="sdel" style="background:#dc2626;color:#fff;border:none;padding:6px 11px;border-radius:7px;font-size:12px;font-weight:900;cursor:pointer">🗑️ डिलीट करा</button>`;
+    tbl.parentNode.insertBefore(bar,tbl);
+    bar.querySelector(".sall").onchange=function(){tbl.querySelectorAll("tbody .rchk").forEach(c=>c.checked=this.checked)};
+    bar.querySelector(".sdel").onclick=function(){
+      const sel=Array.from(tbl.querySelectorAll("tbody tr")).filter(tr=>tr.querySelector(".rchk")?.checked);
+      if(!sel.length)return alert("⚠️ आधी बोली निवडा.");
+      if(!confirm(`⚠️ निवडलेल्या ${sel.length} बोल्या डिलीट करायच्या का?`))return;
+      const tg=sel.map(tr=>{const tds=Array.from(tr.querySelectorAll("td")).filter(td=>!td.classList.contains("bchk")),ns=tds.map(td=>parseFloat((td.innerText||"").replace(/[^0-9.]/g,""))||0);return{it:(tds[0]?.innerText||"").trim(),cr:ns[1]||0,wt:ns[2]||0,rt:ns[3]||0,tx:tr.innerText}});
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        try{
+          const arr=JSON.parse(localStorage.getItem(k));if(!Array.isArray(arr)||!arr.length)continue;
+          const na=arr.filter(o=>{if(!o||typeof o!=="object")return true;const oi=String(o.item||o.fruit||o.crop||o.it||"").trim(),oc=Number(o.crate??o.crates??o.cr??o.qty??o.c??0),ow=Number(o.weight??o.wt??o.w??0),or=Number(o.rate??o.rt??o.r??0),ix=tg.findIndex(t=>(oi===t.it||t.tx.includes(oi))&&oc===t.cr&&ow===t.wt&&or===t.rt);if(ix!==-1){tg.splice(ix,1);return false}return true});
+          if(na.length!==arr.length)localStorage.setItem(k,JSON.stringify(na));
+        }catch(e){}
+      }
+      location.reload();
+    };
+    const th=document.createElement("th");th.className="bth no-print";th.style.width="28px";th.innerText="☑️";
+    thTr.insertBefore(th,thTr.firstChild);
+    syncRows(tbl);
+  }
+
+  setTimeout(()=>{
+    document.querySelectorAll("table").forEach(initTbl);
+    new MutationObserver(ms=>{ms.forEach(m=>{const t=m.target.closest?m.target.closest("table"):null;if(t){initTbl(t);syncRows(t)}})}).observe(document.body,{childList:true,subtree:true});
+  },300);
+})();
+</script>
