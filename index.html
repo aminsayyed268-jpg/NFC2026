@@ -3936,3 +3936,28 @@ setInterval(()=>{
   },300);
 })();
 </script>
+<style>@media print{.wm,#wmBox,#nfcOvalWm{opacity:.25!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}</style>
+<script>
+(function(){
+  if(window.__nfc2026MathGuard)return;window.__nfc2026MathGuard=1;
+  function fixMath(){
+    const tbl=document.querySelector("#pattiTable,.patti-sheet table,.sheet table,table");
+    if(!tbl||!(tbl.querySelector("thead")?.innerText||"").includes("भाव"))return;
+    let gr=0;
+    tbl.querySelectorAll("tbody tr").forEach(tr=>{
+      const tds=Array.from(tr.querySelectorAll("td")).filter(td=>!td.classList.contains("bchk")&&!td.classList.contains("np"));
+      if(tds.length<5||(tds[0].innerText||"").includes("एकूण"))return;
+      const cr=parseFloat((tds[1].innerText||"").replace(/[^0-9.]/g,""))||0,wt=parseFloat((tds[2].innerText||"").replace(/[^0-9.]/g,""))||0,rt=parseFloat((tds[3].innerText||"").replace(/[^0-9.]/g,""))||0;
+      if(rt>0&&(wt>0||cr>0)){const ex=Math.round((wt>0?wt:cr)*rt),ip=tds[4].querySelector("input");if(ip)ip.value=ex;else tds[4].innerText="₹"+ex;gr+=ex;}
+    });
+    if(gr>0){
+      const g=document.querySelector("#dGross,#kpGross,#dispGross,#pattiGross"),s=document.querySelector("#dSeva,#kpSeva,#dispSeva,#pattiSeva"),h=document.querySelector("#dHam,#kpHam,#dispHam,#pattiHam"),o=document.querySelector("#dOth,#kpOth,#dispOth,#pattiOth"),n=document.querySelector("#dNet,#kpNet,#dispNet,#pattiNet");
+      if(g)g.innerText="₹"+gr.toLocaleString("en-IN");
+      const sv=s&&s.offsetParent!==null?Math.round(gr*0.10):0;if(s&&sv>0)s.innerText="- ₹"+sv.toLocaleString("en-IN");
+      const hm=h?(parseFloat((h.innerText||"").replace(/[^0-9.]/g,""))||0):0,ot=o&&o.offsetParent!==null?(parseFloat((o.innerText||"").replace(/[^0-9.]/g,""))||0):0;
+      if(n)n.innerText="₹"+(gr-sv-hm-ot).toLocaleString("en-IN");
+    }
+  }
+  window.addEventListener("beforeprint",fixMath);document.addEventListener("click",()=>setTimeout(fixMath,90),true);setTimeout(fixMath,500);
+})();
+</script>
